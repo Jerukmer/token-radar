@@ -352,7 +352,7 @@
           '<td class="c-num value">' + money(r.implied_value_usd) + '<span class="exp">E ' + money(r.expected_value_usd) + '</span></td>' +
           '<td class="c-num range">' + money(r.implied_low_usd) + '\u2013' + money(r.implied_high_usd) + '</td>' +
           '<td class="c-num"><span class="v ' + v + '">' + v + '</span></td>' +
-          '<td class="c-num plan"><b class="' + (v === 'farm' ? 'up' : 'down') + '">' + fine(net) + '</b><span>' + fine(ph) + '/h \u00b7 ' + esc(r.action_label) + ' \u00b7 ' + r.farm_steps.length + ' steps</span></td>' +
+          '<td class="c-num plan"><b class="' + (v === 'farm' ? 'up' : 'down') + '">' + fine(net) + '</b><span>' + fine(ph) + '/h \u00b7 ' + esc(r.action_label) + ' \u00b7 ' + r.plan.hours + ' h \u00b7 ' + r.plan.hold_days + ' d</span></td>' +
           '</tr>'
         );
       })
