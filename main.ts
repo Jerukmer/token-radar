@@ -86,8 +86,13 @@ for (const name of shots) {
 writeFileSync(join(out, 'dossier.json'), buildDossier(out, { text_max_bytes: TEXT_MAX_BYTES, screenshots: SCREENSHOT_CAPS, dashboard: { max_files: 400, max_bytes: 4_194_304 } }));
 
 const top = board[0];
+const lo = radar.evidence.specs[0];
+const vl = radar.evidence.specs[2] ?? radar.evidence.specs[1];
+const plans = board.map((r) => r.plan.cost_usd).sort((a, b) => a - b);
+const medianPlan = plans[Math.floor(plans.length / 2)] ?? 0;
 process.stdout.write(
-  `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows scored (${radar.early_size} early, ${radar.live_size} live set aside)\n` +
-    `token radar: model ${MODEL_VERSION}, market multiple ${radar.global_multiple}x over ${radar.sample.length} live tokens, top row ${top === undefined ? 'none' : `${top.name} at $${top.implied_value_usd}`}\n` +
+  `token radar: ${snapshot.protocols.length} protocols in ${radar.accounting.lanes.length} lanes, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows scored (${radar.early_size} early, ${radar.live_size} live set aside)\n` +
+    `token radar: model ${MODEL_VERSION}, top row ${top === undefined ? 'none' : `${top.name} at $${top.implied_value_usd}`}, median plan cost $${medianPlan}\n` +
+    `token radar: held-out miss x${vl?.leave_out_x} vs x${lo?.leave_out_x} flat (${radar.evidence.leave_out_n} left out), odds Brier ${radar.odds_model.brier} vs ${radar.odds_model.base_brier} base\n` +
     `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (3 files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
 );
