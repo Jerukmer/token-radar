@@ -1,4 +1,3 @@
-/* Launch Radar: the page re-runs the model on the rows it was handed. No network, no framework. */
 (() => {
   'use strict';
   const D = window.RADAR;
@@ -10,7 +9,6 @@
   const ev = D.evidence;
   const od = D.odds_model;
 
-  /*  */
   const nf = new Intl.NumberFormat('en-US');
   const money = (n) => {
     const a = Math.abs(n);
@@ -38,7 +36,6 @@
   const badge = (v) =>
     v === 'kept' ? '<span class="kept">kept</span>' : v === 'baseline' ? '<span class="dropped base">base</span>' : '<span class="dropped">dropped</span>';
 
-  /*  */
   const effectOf = new Map(fit.categories.map((c) => [c.category, c.effect]));
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
   function multipleFor(r) {
@@ -68,7 +65,6 @@
     return (h >>> 0).toString(16).padStart(8, '0');
   }
 
-  /* Refit the value model here: same OLS, same four-observation shrinkage. */
   function refitValue() {
     const pts = D.sample;
     const xs = pts.map((p) => Math.log10(p.tvl_usd) - 9);
@@ -105,7 +101,6 @@
   const fitOk = refit.delta < 1e-3;
   const dTxt = fitOk ? 'max \u0394 ' + refit.delta.toExponential(1) : 'MISMATCH \u0394 ' + refit.delta.toExponential(2);
 
-  /* Refit the odds curve here: coarse grid, then fine, on the same split. */
   function refitOdds() {
     const pts = D.odds_sample.filter((_, i) => i % 4 !== 0);
     const sse = (k, lam) => {
@@ -138,7 +133,6 @@
   const orefit = refitOdds();
   const oTxt = orefit.ok ? 'refit \u03bb ' + orefit.lambda + ' k ' + orefit.k.toFixed(2) : 'MISMATCH \u03bb ' + orefit.lambda + ' k ' + orefit.k.toFixed(2);
 
-  /*  */
   const state = { q: '', cat: '', chain: '', sort: 'rank', dir: 1, tier: 'all', verdict: 'any', ticket: model.ticket_usd ?? 5000, share: model.drop_share_pct ?? 3.5 };
   const pinned = new Set();
   function sliceOf(r) {
@@ -162,7 +156,6 @@
     return verdictOf(r) === 'farm';
   }
 
-  /*  */
   const kept = ev.specs[2] || ev.specs[1];
   const flat = ev.specs[0];
   const bandCover = (name) => {
@@ -233,7 +226,6 @@
     .map((l) => '<span class="chip" title="' + esc(l.note) + '"><i style="background:' + (laneColor[l.key] || '#333') + '"></i>' + esc(l.label) + ' <b>' + l.n + '</b></span>')
     .join('');
 
-  /*  */
   let reproduced = 0;
   let econOk = 0;
   let ranksOk = true;
@@ -269,7 +261,6 @@
   $('integrity').innerHTML = bits.join('');
   if (reproduced !== rows.length || hash !== D.checksum || !fitOk || !orefit.ok || !intervalsOk || econOk !== rows.length) $('integrity').classList.add('bad');
 
-  /*  */
   const cats = [...new Set(rows.map((r) => r.category ?? 'Uncategorised'))].sort();
   const chains = [...new Set(rows.flatMap((r) => r.chains))].sort();
   $('cat').innerHTML = '<option value="">All categories</option>' + cats.map((c) => '<option>' + esc(c) + '</option>').join('');
@@ -450,7 +441,6 @@
   });
   paintEcon();
 
-  /*  */
   function download(name, text, type) {
     const blob = new Blob([text], { type });
     const url = URL.createObjectURL(blob);
@@ -486,7 +476,6 @@
     download('launch-radar.json', JSON.stringify({ as_of: D.as_of, model: D.model_version, ticket_usd: state.ticket, drop_share_pct: state.share, rows: payload }, null, 2), 'application/json');
   });
 
-  /*  */
   function parseStep(step) {
     const m = step.match(/^([\s\S]*?) Cost: ([\s\S]*)\. Time: ([\s\S]*)\.$/);
     return m ? { text: m[1], cost: m[2], time: m[3] } : { text: step, cost: null, time: null };
@@ -575,7 +564,7 @@
       '<tr><td>14.0%</td>' + sensCell(14, 1000) + sensCell(14, 5000) + sensCell(14, 25000) + '</tr>' +
       '</tbody></table>';
     host.innerHTML =
-      '<div class="detail-head"><div class="detail-title"><a class="back" href="#/">\u2190 the board</a><h1>' + esc(r.name) + (r.watch ? '<span class="tag">watchlist</span>' : '<span class="tag early">early</span>') + '<span class="v ' + v + '">' + v + '</span></h1><p>' + esc(cat) + ' \u00b7 ' + esc(r.chains.join(', ') || 'no chain') + ' \u00b7 rank ' + r.rank + ' of ' + rows.length + ' (10th\u201390th: ' + r.rank_low + '\u2013' + r.rank_high + ') \u00b7 ' + (r.age_days === null ? 'no token yet' : age(r.age_days) + ' with no token') + '</p></div><span class="pill"><span class="dot"></span>model ' + esc(D.model_version) + '</span></div>' +
+      '<div class="detail-head"><div class="detail-title"><a class="back" href="#/">\u2190 the board</a><h1>' + esc(r.name) + (r.watch ? '<span class="tag">watchlist</span>' : '<span class="tag early">early</span>') + '<span class="v ' + v + '">' + v + '</span></h1><p>' + esc(cat) + ' \u00b7 ' + esc(r.chains.join(', ') || 'no chain') + ' \u00b7 rank ' + r.rank + ' of ' + rows.length + ' (10th\u201390th: ' + r.rank_low + '\u2013' + r.rank_high + ') \u00b7 ' + (r.age_days === null ? 'no token yet' : age(r.age_days) + ' with no token') + '</p></div><div class="hero-val"><small>implied value</small><b>' + money(r.implied_value_usd) + '</b><span>expected ' + money(r.expected_value_usd) + ' \u00b7 odds ' + Math.round(r.odds * 100) + '%</span></div><span class="pill"><span class="dot"></span>model ' + esc(D.model_version) + '</span></div>' +
       '<div class="detail-hero">' +
       '<div class="card"><h2>How the figure is made</h2>' + deriv + '</div>' +
       '<div class="card"><h2>Farm economics \u00b7 ' + exact(state.ticket) + ' ticket \u00b7 ' + state.share + '% drop share</h2>' + econ + '</div></div>' +
@@ -583,7 +572,6 @@
       '<article class="card"><h2>Farm plan \u00b7 ' + r.farm_steps.length + ' steps \u00b7 ' + exact(r.plan.cash_usd) + ' cash \u00b7 ' + r.plan.hours.toFixed(2) + ' hours \u00b7 net ' + signed(net) + '</h2><table class="mini plan-table"><thead><tr><th class="n">#</th><th>Step</th><th>Cost</th><th>Time</th></tr></thead><tbody>' + steps + '</tbody></table><p class="note">Budget: ticket ' + exact(state.ticket) + ' + gas ' + exact(r.plan.gas_usd) + ' = ' + exact(r.plan.cash_usd) + ' cash; the slice and the T-bill are what decide the verdict, not the size of the position alone.</p></article>';
   }
 
-  /*  */
   $('fit-line').innerHTML =
     'a = <b>' + fit.intercept + '</b>, b = <b>' + fit.slope + '</b>, fitted on <b>' + D.sample.length + '</b> live-token protocols with a usable market cap. The market median mcap/TVL is <b>' + fit.global_multiple.toFixed(3) + '\u00d7</b>; the size curve says a protocol with ten times the TVL trades at about ' + Math.pow(10, fit.slope).toFixed(2) + '\u00d7 the multiple.';
   $('spec-table').querySelector('tbody').innerHTML = ev.specs
@@ -614,7 +602,6 @@
   $('terms-line').innerHTML =
     '<b>' + ev.terms_kept + ' / ' + ev.terms_tested + '</b> value terms survive both splits and the sign test \u00b7 <b>' + od.terms_kept + ' / ' + od.terms_tested + '</b> odds terms beat the age curve \u00b7 the ladder, not an opinion, decides what the board uses.';
 
-  /*  */
   $('compact').addEventListener('click', () => {
     document.body.classList.toggle('compact');
     $('compact').classList.toggle('is-on', document.body.classList.contains('compact'));
