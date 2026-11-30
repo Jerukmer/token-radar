@@ -271,6 +271,7 @@ export interface RadarData {
   evidence: Evidence;
   accounting: Accounting;
   sample: Array<CalibrationPoint & { growth: number; years: number; chains: number }>;
+  priced: { n: number; median_miss: number; within2: number };
   odds_sample: Array<[number, number]>;
   rows: RadarRow[];
   live: LiveRow[];
@@ -1086,6 +1087,24 @@ export function buildRadar(snapshot: Snapshot, constants: ModelConstants = MODEL
     evidence,
     accounting: account(snapshot, board.length, snapshot.watchlist.length),
     sample,
+    priced: (() => {
+      const effect = new Map(fit.categories.map((c) => [c.category, c.effect]));
+      const miss = sample
+        .map((p) =>
+          Math.abs(
+            Math.log(
+              p.ratio /
+                clamp(
+                  Math.exp(fit.intercept + fit.slope * (Math.log10(p.tvl_usd) - 9) + (effect.get(p.category ?? 'Uncategorised') ?? 0)),
+                  constants.multiple_floor,
+                  constants.multiple_cap,
+                ),
+            ),
+          ),
+        )
+        .sort((a, b) => a - b);
+      return { n: miss.length, median_miss: Math.round(Math.exp(miss[Math.floor(miss.length / 2)] ?? 0) * 100) / 100, within2: miss.filter((x) => x <= Math.log(2)).length };
+    })(),
     odds_sample: oddsSample,
     rows,
     live,

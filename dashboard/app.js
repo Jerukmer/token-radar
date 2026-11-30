@@ -675,7 +675,7 @@
     host.dataset.on = '1';
     const list = D.sample.slice().sort((a, b) => b.tvl_usd - a.tvl_usd);
     host.innerHTML =
-      '<div class="section-head"><h1>Token trades</h1><p>' + list.length + ' protocols whose token already trades: market multiple beside the fit\u2019s.</p></div>' +
+      '<div class="section-head"><h1>Token trades</h1><p>' + list.length + ' protocols whose token already trades: market multiple beside the fit\u2019s, median miss \u00d7' + D.priced.median_miss + ', ' + D.priced.within2 + ' of ' + D.priced.n + ' within \u00d72.</p></div>' +
       '<div class="tablewrap"><table class="board"><thead><tr><th>Protocol</th><th class="c-num">TVL</th><th class="c-num">Market \u00d7</th><th class="c-num">Fit said</th><th class="c-num">Market / fit</th></tr></thead><tbody>' +
       list.map((p) => {
         const m = multipleFor(p);
