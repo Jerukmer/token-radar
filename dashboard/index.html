@@ -16,7 +16,7 @@
     <span class="brand-text"><span class="wordmark">Launch Radar</span><span class="tagline">pre-token protocols, valued from their own record</span></span>
   </a>
   <div class="topmeta">
-    <span class="pill" id="model-pill"><span class="dot"></span><span id="model-ver">radar-4</span></span>
+    <span class="pill" id="model-pill"><span class="dot"></span><span id="model-ver">radar-5</span></span>
     <span class="metaline">snapshot <b id="snap-date">—</b> · <span id="snap-src">—</span> · <span class="ok">refitted in this browser</span></span>
   </div>
 </header>
@@ -43,6 +43,7 @@
         <button type="button" class="tab" data-view="live">Live tokens</button>
       </nav>
       <div class="segs" id="tiers" role="group" aria-label="Tier"></div>
+      <div class="segs" id="verdicts" role="group" aria-label="Verdict"></div>
       <label class="field"><span class="sr">Search</span><input id="q" type="search" placeholder="Search protocol, slug, chain" autocomplete="off" spellcheck="false"></label>
       <label class="field"><span class="sr">Category</span><select id="cat"></select></label>
       <label class="field"><span class="sr">Chain</span><select id="chain"></select></label>
@@ -58,8 +59,20 @@
     </div>
 
     <div class="econ">
-      <label class="slider"><span>Assumed drop if a token appears</span><input id="drop" type="range" min="0" max="500" step="10" value="100"><output id="dropval">$100</output></label>
-      <p class="assume" id="assume">Net = drop × token odds − plan cash cost: the position's capital comes back, the gas and fee do not. It is a stated assumption, not a promise.</p>
+      <span class="econ-label">Ticket</span>
+      <div class="segs mini-segs" id="tickets" role="group" aria-label="Ticket size">
+        <button type="button" data-ticket="1000">$1K</button>
+        <button type="button" data-ticket="5000" class="is-on">$5K</button>
+        <button type="button" data-ticket="25000">$25K</button>
+      </div>
+      <span class="econ-label">Drop share</span>
+      <div class="segs mini-segs" id="shares" role="group" aria-label="Drop share">
+        <button type="button" data-share="3.5" class="is-on">3.5%</button>
+        <button type="button" data-share="7">7%</button>
+        <button type="button" data-share="14">14%</button>
+      </div>
+      <button type="button" class="reset" id="econ-reset">Reset</button>
+      <p class="assume" id="econ-note"></p>
       <div class="exports"><button type="button" id="csv">Export CSV</button><button type="button" id="json">Export JSON</button></div>
     </div>
 
@@ -73,8 +86,9 @@
             <th class="c-num" scope="col">7d</th>
             <th class="c-num" scope="col">No token for</th>
             <th class="c-num" scope="col">Token odds</th>
-            <th class="c-num" scope="col">Implied value</th>
-            <th class="c-num" scope="col">P25–P75</th>
+            <th class="c-num" scope="col">Launch value</th>
+            <th class="c-num" scope="col">At odds</th>
+            <th class="c-num" scope="col">Verdict</th>
             <th class="c-num" scope="col">Net · per hour</th>
           </tr>
         </thead>
@@ -91,6 +105,16 @@
       <h1>What a token would be worth — and how often it appears</h1>
       <p>Two models, both fitted on the snapshot's own live-token protocols, both tested on rows they never saw. No protocol name is special-cased: the same functions score every row.</p>
     </div>
+
+    <article class="card">
+      <h2>Farm economics, stated</h2>
+      <pre class="formula"><code>slice = drop share × expected value × ticket / TVL
+net   = slice − gas − T-bill (4.6% × ticket × days / 365)
+net/h = net / hands-on hours
+verdict: farm when net &gt; 0, skip otherwise</code></pre>
+      <p class="note" id="econ-model-note"></p>
+      <p class="note">The drop share and the T-bill are stated assumptions, printed and adjustable on the board: the page never hides them inside a score. A plan that cannot clear the T-bill at any ticket says so.</p>
+    </article>
 
     <div class="grid2">
       <article class="card">
@@ -149,8 +173,7 @@ odds(12m) = (F(t+12m) − F(t)) / (1 − F(t))</code></pre>
         <h2>Stated, not fitted</h2>
         <ul class="notes">
           <li><b>Growth and maturity</b> are claims about the record, printed at the top; they are not fitted terms and cannot flip the fitted order on their own.</li>
-          <li><b>Plan cash</b> is the capital a position needs plus gas and a 0.6% swap fee; hours are setup, a ten-minute weekly action and a check at the end.</li>
-          <li><b>Net</b> is a stated assumption: the assumed drop, weighted by the token odds, minus the plan's cash cost. The slider on the board changes it for every row and every export; the capital itself is returned and never counted as a cost.</li>
+          <li><b>Net</b> is stated: drop share × expected value × ticket / TVL, minus gas and the T-bill the ticket would earn. The board's chips change it for every row and export; the ticket is returned, never a cost.</li>
           <li><b>Odds</b> are the peers' record, not a promise: the snapshot says which protocols record a token, never when one appears.</li>
           <li><b>Implied value is this entry's claim</b>, never make.fun's, and it predicts neither a token nor its date.</li>
         </ul>
@@ -176,7 +199,7 @@ odds(12m) = (F(t+12m) − F(t)) / (1 − F(t))</code></pre>
 
 <footer class="foot">
   <p><b>Launch Radar</b> ranks pre-token protocols by what a token would be worth if the record stayed as it is, and prints the odds the peers' record gives it. A protocol that records no token may still have one: this board reads the record, not the world.</p>
-  <p class="foot-line">model <b id="foot-ver">radar-4</b> · snapshot <b id="foot-date">—</b> · <span id="foot-count">—</span> protocols scored · <span id="foot-src">—</span></p>
+  <p class="foot-line">model <b id="foot-ver">radar-5</b> · snapshot <b id="foot-date">—</b> · <span id="foot-count">—</span> protocols scored · <span id="foot-src">—</span></p>
 </footer>
 
 <script src="../data.js"></script>

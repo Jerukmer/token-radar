@@ -174,7 +174,6 @@ table.board tbody tr:last-child td { border-bottom: 0; }
 .down { color: var(--red); }
 .muted { color: var(--dim-2); }
 .value { font-weight: 700; color: var(--ink); }
-.range { color: var(--dim-2); font-size: 10.5px; }
 .odds { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; }
 .odds .ob { width: 26px; height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; display: block; }
 .odds .ob i { display: block; height: 100%; background: var(--blue); }
@@ -189,15 +188,30 @@ table.board tbody tr:last-child td { border-bottom: 0; }
 
 /* ---------------------------------------------------------------- economics strip */
 .econ { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 0 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
-.slider { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--dim); white-space: nowrap; }
-.slider input[type="range"] { width: 138px; accent-color: var(--amber); }
-.slider output { font-family: var(--mono); color: var(--amber); font-size: 11.5px; min-width: 44px; }
 .assume { margin: 0; color: var(--dim-2); font-size: 10px; max-width: 560px; line-height: 1.35; }
 .exports { margin-left: auto; display: flex; gap: 6px; }
 .exports button { background: var(--panel-2); color: var(--dim); border: 1px solid var(--line); border-radius: 7px; padding: 4px 9px; font-size: 10.5px; font-family: var(--mono); cursor: pointer; }
 .exports button:hover { color: var(--amber); border-color: rgba(255, 183, 3, 0.4); }
 .terms { margin: 8px 0 0; font-size: 11px; color: var(--dim); border-left: 2px solid rgba(255, 183, 3, 0.4); padding-left: 8px; }
 .kept.base, .dropped.base { color: var(--dim-2); }
+.econ-label { font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim-2); font-weight: 700; }
+.mini-segs button { padding: 4px 8px; font-size: 10.5px; }
+.reset { background: transparent; border: 1px solid var(--line); border-radius: 7px; color: var(--dim-2); font-family: var(--mono); font-size: 10px; padding: 4px 7px; cursor: pointer; }
+.reset:hover { color: var(--amber); border-color: rgba(255, 183, 3, 0.4); }
+
+/* ---------------------------------------------------------------- verdict + derivation */
+.v { display: inline-block; padding: 1px 6px; border-radius: 4px; font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; border: 1px solid; }
+.v.farm { color: var(--green); border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.06); }
+.v.skip { color: var(--dim-2); border-color: var(--line); background: var(--panel-2); }
+h1 .v { vertical-align: 5px; margin-left: 8px; font-size: 9.5px; }
+table.deriv td:first-child { color: var(--dim-2); width: 34px; }
+table.deriv tr.sub td { border-top: 1px solid var(--line); font-weight: 600; }
+table.deriv tr.sum td { border-top: 1px solid var(--line); background: rgba(255, 183, 3, 0.035); font-weight: 600; }
+table.deriv td.ok { color: var(--green); }
+table.sens td.on { outline: 1px solid rgba(255, 183, 3, 0.55); background: var(--amber-soft); }
+table.plan-table td { vertical-align: top; font-size: 11px; }
+table.plan-table td.cost, table.plan-table td.time { color: var(--dim); font-family: var(--mono); font-size: 10px; white-space: nowrap; }
+table.plan-table td:nth-child(2) { line-height: 1.45; }
 
 /* ---------------------------------------------------------------- detail */
 .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -210,25 +224,6 @@ table.board tbody tr:last-child td { border-bottom: 0; }
 .card + .card { margin-top: 0; }
 .big { font-family: var(--mono); font-size: clamp(26px, 3vw, 36px); font-weight: 700; color: var(--amber); letter-spacing: -0.03em; line-height: 1.05; margin: 4px 0 2px; }
 .big small { font-size: 13px; color: var(--dim); font-weight: 500; letter-spacing: 0; }
-.factors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
-.factor { background: var(--panel-2); border: 1px solid var(--line-soft); border-radius: 9px; padding: 7px 9px; }
-.factor .fl { font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim-2); font-weight: 700; }
-.factor .fv { font-family: var(--mono); font-size: 14px; font-weight: 600; margin-top: 2px; }
-.factor .fs { color: var(--dim-2); font-size: 10px; }
-.eq { font-family: var(--mono); font-size: 11.5px; color: var(--dim); margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
-.eq b { color: var(--ink); }
-.plan-list { list-style: none; margin: 0; padding: 0; counter-reset: step; }
-.plan-list li { position: relative; padding: 7px 0 7px 30px; border-bottom: 1px solid var(--line-soft); font-size: 12px; line-height: 1.45; }
-.plan-list li:last-child { border-bottom: 0; }
-.plan-list li::before {
-  counter-increment: step; content: counter(step);
-  position: absolute; left: 0; top: 7px; width: 20px; height: 20px;
-  display: grid; place-items: center; border-radius: 6px;
-  background: var(--amber-soft); border: 1px solid rgba(255, 183, 3, 0.28);
-  color: var(--amber); font-family: var(--mono); font-size: 10.5px; font-weight: 700;
-}
-.plan-list .meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
-.plan-list .meta span { font-family: var(--mono); font-size: 10px; color: var(--dim); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
 

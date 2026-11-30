@@ -50,9 +50,9 @@ export interface ModelConstants {
   maturity_days: number;
   multiple_floor: number;
   multiple_cap: number;
-  drop_usd: number;
-  swap_fee_pct: number;
-  farm_usd: number;
+  ticket_usd: number;
+  drop_share_pct: number;
+  tbill_pct: number;
 }
 
 export const MODEL: ModelConstants = {
@@ -63,12 +63,12 @@ export const MODEL: ModelConstants = {
   maturity_days: 1400,
   multiple_floor: 0.02,
   multiple_cap: 3,
-  drop_usd: 100,
-  swap_fee_pct: 0.6,
-  farm_usd: 10,
+  ticket_usd: 5000,
+  drop_share_pct: 3.5,
+  tbill_pct: 4.6,
 };
 
-export const MODEL_VERSION = 'radar-4';
+export const MODEL_VERSION = 'radar-5';
 export const ODDS_HORIZON_MONTHS = 12;
 
 /** One live-token observation the value model fits on. */
@@ -172,7 +172,20 @@ export interface BoardRow {
   expected_value_usd: number;
   multiple: number;
   odds: number;
-  plan: { capital_usd: number; gas_usd: number; fee_usd: number; cost_usd: number; cash_usd: number; hours: number; hold_days: number };
+  plan: {
+    ticket_usd: number;
+    gas_usd: number;
+    fee_usd: number;
+    cost_usd: number;
+    cash_usd: number;
+    hours: number;
+    hold_days: number;
+    slice_usd: number;
+    opp_usd: number;
+    net_usd: number;
+    net_per_hour_usd: number;
+    verdict: 'farm' | 'skip';
+  };
   model: {
     category_multiple: number;
     live_in_category: number;
@@ -721,12 +734,11 @@ function chainOf(p: SnapshotProtocol): string {
   return p.chains.length > 0 ? p.chains[0]! : 'its main chain';
 }
 
-function capitalFor(p: SnapshotProtocol): number {
-  if (p.tvl_usd >= 5_000_000_000) return 250;
-  if (p.tvl_usd >= 1_000_000_000) return 150;
-  if (p.tvl_usd >= 100_000_000) return 100;
-  if (p.tvl_usd >= 25_000_000) return 75;
-  return 50;
+function gasFor(p: SnapshotProtocol): number {
+  if (p.tvl_usd >= 5_000_000_000) return 8;
+  if (p.tvl_usd >= 1_000_000_000) return 6;
+  if (p.tvl_usd >= 100_000_000) return 5;
+  return 3;
 }
 
 function holdDaysFor(age: number | null): number {
@@ -789,12 +801,11 @@ export function stepText(step: { text: string; cost: string; time: string }): st
   return s;
 }
 
-export function farmSteps(p: SnapshotProtocol, age: number | null, multiple: number): { text: string; cost: string; time: string }[] {
+export function farmSteps(p: SnapshotProtocol, age: number | null, multiple: number, ticket = MODEL.ticket_usd): { text: string; cost: string; time: string }[] {
   const chain = chainOf(p);
-  const capital = capitalFor(p);
   const hold = holdDaysFor(age);
   const cadence = cadenceFor(age);
-  const gas = capital >= 150 ? 8 : capital >= 100 ? 5 : 3;
+  const gas = gasFor(p);
   const ratioPct = Math.round(multiple * 100);
   return [
     {
@@ -803,9 +814,14 @@ export function farmSteps(p: SnapshotProtocol, age: number | null, multiple: num
       time: '5 minutes',
     },
     {
-      text: actionFor(p, capital, chain),
-      cost: `$${capital} of capital and about $${gas} of gas`,
+      text: actionFor(p, ticket, chain),
+      cost: `$${ticket.toLocaleString('en-US')} of capital and about $${gas} of gas`,
       time: '15 minutes to set up',
+    },
+    {
+      text: `Approve only the exact contract ${p.name}'s own app names for this position, with no unlimited allowance, and revoke it when the position closes`,
+      cost: 'about $1.50 of gas for the approval',
+      time: '5 minutes',
     },
     {
       text: `Repeat a qualifying action ${cadence}: a deposit, a borrow, a swap or a vote through ${p.name}'s own app, never through a link someone sent you`,
@@ -813,13 +829,23 @@ export function farmSteps(p: SnapshotProtocol, age: number | null, multiple: num
       time: '10 minutes a week',
     },
     {
+      text: `Check the health of the position before every extra deposit: if ${p.name}'s TVL falls below ${Math.max(1, Math.round(p.tvl_usd * 0.7 / 1e6))}M, stop adding and plan the exit`,
+      cost: 'no fee to check, and $2 to unwind if it comes to that',
+      time: '5 minutes a week',
+    },
+    {
       text: `Hold the position for at least ${hold} days so more than one snapshot counts it, and do not move the wallet's funds out between snapshots`,
-      cost: `the $${capital} stays in the position`,
+      cost: `the $${ticket.toLocaleString('en-US')} stays in the position`,
       time: `${hold} days`,
     },
     {
       text: `Watch ${p.name}'s official page and its own announcement channel for a points or token programme; a live token in its category trades near ${ratioPct}% of TVL, which is what this plan is farming`,
       cost: 'no fee to check, and never pay to claim',
+      time: '10 minutes',
+    },
+    {
+      text: `Before claiming anything, open ${p.name}'s official site in a fresh tab and compare the token address it prints with the one in the announcement, never with a link from a reply or a direct message`,
+      cost: 'no fee, and a hardware wallet to sign if you have one',
       time: '10 minutes',
     },
     {
@@ -830,23 +856,30 @@ export function farmSteps(p: SnapshotProtocol, age: number | null, multiple: num
   ];
 }
 
-/** The plan's own cost and hours, from the steps the row prints. */
-function planOf(p: SnapshotProtocol, age: number | null, model: ModelConstants): BoardRow['plan'] {
-  const capital = capitalFor(p);
+/** The plan's own cost, hours and ticket economics. A stablecoin deposit needs no swap, so the
+ *  cash cost is gas alone; the opportunity cost is the T-bill yield the same ticket would earn. */
+function planOf(p: SnapshotProtocol, age: number | null, expectedUsd: number, model: ModelConstants): BoardRow['plan'] {
+  const ticket = model.ticket_usd;
   const hold = holdDaysFor(age);
-  const gas = capital >= 150 ? model.gas_usd ?? 8 : capital >= 100 ? Math.max(3, (model.gas_usd ?? 8) - 3) : Math.max(2, (model.gas_usd ?? 8) - 5);
+  const gas = gasFor(p);
   const weeks = Math.max(1, Math.round(hold / 7));
-  const hours = round4(1 / 3 + (weeks * 10) / 60 + 0.25);
-  const fee = (capital * model.swap_fee_pct) / 100;
-  const cost = gas + fee;
+  const hours = round4(1 / 3 + (weeks * 10) / 60 + 0.25 + 0.25);
+  const slice = Math.round(((model.drop_share_pct / 100) * expectedUsd * ticket / Math.max(1, p.tvl_usd)) * 100) / 100;
+  const opp = Math.round(ticket * (model.tbill_pct / 100) * (hold / 365) * 100) / 100;
+  const net = Math.round((slice - gas - opp) * 100) / 100;
   return {
-    capital_usd: capital,
+    ticket_usd: ticket,
     gas_usd: gas,
-    fee_usd: Math.round(fee * 100) / 100,
-    cost_usd: Math.round(cost * 100) / 100,
-    cash_usd: Math.round((capital + cost) * 100) / 100,
+    fee_usd: 0,
+    cost_usd: gas,
+    cash_usd: Math.round((ticket + gas) * 100) / 100,
     hours,
     hold_days: hold,
+    slice_usd: slice,
+    opp_usd: opp,
+    net_usd: net,
+    net_per_hour_usd: Math.round((net / Math.max(0.05, hours)) * 100) / 100,
+    verdict: net > 0 ? 'farm' : 'skip',
   };
 }
 
@@ -879,7 +912,8 @@ export function buildBoard(snapshot: Snapshot, constants: ModelConstants = MODEL
       constants.maturity_floor + (clamp(age ?? 365, 0, constants.maturity_days) / constants.maturity_days) * (1 - constants.maturity_floor);
     const implied = Math.max(1, Math.round(p.tvl_usd * multiple * growthMult * maturityMult));
     const odds = launchOdds(p, snapshot.as_of, oddsModel);
-    const plan = planOf(p, age, constants);
+    const expected = Math.max(1, Math.round(implied * odds));
+    const plan = planOf(p, age, expected, constants);
     return { p, multiple, age, growthPct, growthMult, maturityMult, implied, impliedLow: Math.max(1, Math.round(implied * evidence.intervals.p25)), impliedHigh: Math.max(1, Math.round(implied * evidence.intervals.p75)), odds, plan, live: liveOf.get(p.category ?? 'Uncategorised') ?? 0, growthMultC: Math.min(150, Math.max(-60, growthPct)) / 100 };
   });
   scored.sort((a, b) => b.implied - a.implied || (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0));
@@ -938,7 +972,7 @@ export function buildBoard(snapshot: Snapshot, constants: ModelConstants = MODEL
         age_days: s.age,
       },
       comparables: comparables(s.p, liveProtocols),
-      farm_steps: farmSteps(s.p, s.age, s.multiple).map(stepText),
+      farm_steps: farmSteps(s.p, s.age, s.multiple, constants.ticket_usd).map(stepText),
     };
   });
 }
