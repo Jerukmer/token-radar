@@ -208,13 +208,13 @@
   $('ledger-line').textContent =
     ac.total + ' protocols in exactly one group: ' + ac.ranked + ' ranked as pre-token, ' + (ac.token_priced + ac.token_nocap) + ' record a token, ' + ac.set_aside + " set aside by the house's own rules.";
   const laneColor = {
-    ranked: 'var(--amber)',
+    ranked: 'var(--a)',
     set_bridge: '#5b7085',
     set_staking: '#48596b',
     set_cex: '#3a4a5a',
     set_versioned: '#2e3d4c',
     set_wrapped: '#26343f',
-    token_priced: 'var(--blue)',
+    token_priced: 'var(--b)',
     token_nocap: '#2a4358',
   };
   $('stack').innerHTML = ac.lanes
@@ -669,7 +669,26 @@
     if (e.key === 'Escape') closePalette();
   });
 
-  const views = ['board', 'detail', 'model'];
+  function renderPriced() {
+    const host = $('view-priced');
+    if (host.dataset.on) return;
+    host.dataset.on = '1';
+    const list = D.sample.slice().sort((a, b) => b.tvl_usd - a.tvl_usd);
+    host.innerHTML =
+      '<div class="section-head"><h1>Token trades</h1><p>' + list.length + ' protocols whose token already trades: market multiple beside the fit\u2019s.</p></div>' +
+      '<div class="tablewrap"><table class="board"><thead><tr><th>Protocol</th><th class="c-num">TVL</th><th class="c-num">Market \u00d7</th><th class="c-num">Fit said</th><th class="c-num">Market / fit</th></tr></thead><tbody>' +
+      list.map((p) => {
+        const m = multipleFor(p);
+        return '<tr><td><div class="name"><b>' + esc(p.name) + '</b><span>' + esc(p.category) + '</span></div></td>' +
+          '<td class="c-num">' + money(p.tvl_usd) + '</td>' +
+          '<td class="c-num value">' + xf(p.ratio) + '</td>' +
+          '<td class="c-num">' + xf(m) + '</td>' +
+          '<td class="c-num ' + (p.ratio >= m ? 'up' : 'down') + '">' + xf(p.ratio / m) + '</td></tr>';
+      }).join('') +
+      '</tbody></table></div>';
+  }
+
+  const views = ['board', 'detail', 'model', 'priced'];
   function show(view) {
     for (const v of views) $('view-' + v).hidden = v !== view;
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('is-on', t.dataset.view === view));
@@ -677,7 +696,7 @@
   document.querySelectorAll('.tab').forEach((t) =>
     t.addEventListener('click', () => {
       const v = t.dataset.view;
-      location.hash = v === 'board' ? '#/' : '#/model';
+      location.hash = v === 'board' ? '#/' : '#/' + v;
     }),
   );
   $('snap-date').textContent = D.as_of;
@@ -696,6 +715,7 @@
       show('detail');
       window.scrollTo(0, 0);
     } else if (h === 'model') show('model');
+    else if (h === 'priced') { renderPriced(); show('priced'); }
     else show('board');
   }
   window.addEventListener('hashchange', route);

@@ -78,6 +78,7 @@ export interface CalibrationPoint {
   tvl_usd: number;
   listed_at: string | null;
   slug: string;
+  name: string;
 }
 
 /** One category's fitted effect and how many live tokens taught it. */
@@ -377,6 +378,7 @@ export function calibrationSample(snapshot: Snapshot): Array<CalibrationPoint & 
         tvl_usd: p.tvl_usd,
         listed_at: p.listed_at,
         slug: p.slug,
+        name: p.name,
         growth: clamp(finite(p.change_7d, 0), -60, 150) / 100,
         years: Math.max(1 / 365, (age ?? 365) / 365),
         chains: p.chains.length,
