@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Token Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#rows">Skip to the board</a>
+
+<header class="masthead">
+  <a class="brand" href="#top">
+    <span class="mark" aria-hidden="true"><span class="sweep"></span></span>
+    <span class="brand-text">
+      <span class="wordmark">Token&nbsp;Radar</span>
+      <span class="tagline">the board before the token</span>
+    </span>
+  </a>
+  <div class="masthead-meta">
+    <span class="pill pill-model" title="the model this board runs"><span class="dot"></span><span id="model-version">radar-2</span></span>
+    <span class="meta-line">snapshot <strong id="snapshot-date">—</strong> · <span id="snapshot-source">—</span></span>
+  </div>
+</header>
+
+<main id="top">
+  <section class="view" id="view-board" aria-label="The board">
+    <div class="kpis" id="kpis"></div>
+
+    <div class="toolbar">
+      <div class="search">
+        <label class="field">
+          <span class="field-label">Search</span>
+          <input id="q" type="search" placeholder="protocol, slug, category" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <label class="field">
+        <span class="field-label">Category</span>
+        <select id="cat"></select>
+      </label>
+      <label class="field">
+        <span class="field-label">Chain</span>
+        <select id="chain"></select>
+      </label>
+      <label class="field">
+        <span class="field-label">Rank by</span>
+        <select id="sort">
+          <option value="implied">Implied FDV</option>
+          <option value="tvl">TVL</option>
+          <option value="growth">7-day growth</option>
+          <option value="age">Age with no token</option>
+          <option value="multiple">Category multiple</option>
+          <option value="name">Name</option>
+        </select>
+      </label>
+      <nav class="views" aria-label="Views">
+        <button type="button" class="tab is-on" data-view="board">Board</button>
+        <button type="button" class="tab" data-view="live">Live tokens</button>
+        <button type="button" class="tab" data-view="model">Model</button>
+      </nav>
+    </div>
+
+    <p class="verdict" id="verdict"></p>
+
+    <div class="tablewrap">
+      <table class="board" id="board-table">
+        <thead>
+          <tr>
+            <th class="col-rank" scope="col" title="rank on the board, by implied FDV">Rank</th>
+            <th class="col-name" scope="col" data-sort="name">Protocol</th>
+            <th class="col-cat" scope="col">Category</th>
+            <th class="col-num" scope="col" data-sort="tvl">TVL</th>
+            <th class="col-num" scope="col" data-sort="growth">7d</th>
+            <th class="col-num" scope="col" data-sort="age">No token for</th>
+            <th class="col-num" scope="col" data-sort="implied">Implied FDV</th>
+            <th class="col-bar" scope="col"><span class="sr">Share of the top value</span></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="table-foot" id="table-foot"></p>
+  </section>
+
+  <section class="view" id="view-live" aria-label="Live tokens" hidden>
+    <div class="section-head">
+      <h1>Tokens that already trade</h1>
+      <p>These protocols record a token, so the market prices them: the board never scores them, it reads them to learn what a token is worth against its protocol's TVL.</p>
+    </div>
+    <div class="tablewrap">
+      <table class="board" id="live-table">
+        <thead>
+          <tr>
+            <th class="col-rank" scope="col">#</th>
+            <th class="col-name" scope="col">Protocol</th>
+            <th class="col-cat" scope="col">Category</th>
+            <th class="col-num" scope="col">TVL</th>
+            <th class="col-num" scope="col">Market cap</th>
+            <th class="col-num" scope="col">MC ÷ TVL</th>
+            <th class="col-num" scope="col">7d</th>
+          </tr>
+        </thead>
+        <tbody id="live-rows"></tbody>
+      </table>
+    </div>
+    <p class="table-foot">The forty largest live-token protocols in the snapshot, by market cap. Every row on the board is scored from the same snapshot and never from this table's names.</p>
+  </section>
+
+  <section class="view" id="view-detail" aria-label="Protocol detail" hidden></section>
+
+  <section class="view" id="view-model" aria-label="The model" hidden>
+    <div class="section-head">
+      <h1>What a token would be worth</h1>
+      <p>The board asks what a token would be worth if the protocol's record stayed as it is. It does not predict whether a token is issued, or when. Every number below is learned from the snapshot's own live-token protocols, so no protocol is named in the model.</p>
+    </div>
+
+    <div class="model-grid">
+      <article class="card formula-card">
+        <h2>The four steps</h2>
+        <pre class="formula"><code>multiple(c) = ( n_c · median(mcap/tvl | c) + PRIOR · median(mcap/tvl | all) ) / ( n_c + PRIOR )
+base        = tvl_usd · clamp(multiple(c), 0.05, CAP)
+growth      = 1 + clamp(change_7d, −60, +150)% · GROWTH_WEIGHT
+maturity    = FLOOR + min(age_days, 1400) / 1400 · (1 − FLOOR)
+implied     = max(1, round(base · growth · maturity))</code></pre>
+        <p class="note">A category's multiple is its own median market-cap-to-TVL, shrunk toward the whole market's median by PRIOR pseudo-observations: a category with one live token cannot set a 400× multiple. A protocol with no token, no CoinGecko id and no symbol is pre-token; one whose token trades is kept apart.</p>
+      </article>
+
+      <article class="card sandbox-card">
+        <h2>Model sandbox</h2>
+        <p class="note">Drag a constant and the whole board re-scores in the page. The board you were handed was written with the constants below at their marked defaults.</p>
+        <div class="sliders" id="sliders"></div>
+        <div class="sandbox-foot">
+          <button type="button" class="ghost" id="reset-model">Reset to the board's constants</button>
+          <span class="pill" id="repro-pill">checking…</span>
+        </div>
+        <p class="note" id="sandbox-note"></p>
+      </article>
+    </div>
+
+    <article class="card">
+      <h2>Calibration: what the market pays for TVL</h2>
+      <p class="note">Each category's multiple comes from the live-token protocols in the snapshot that share it. A category with no live token of its own takes the market's median, pulled by the prior.</p>
+      <div class="tablewrap short">
+        <table class="board compact" id="cal-table">
+          <thead>
+            <tr><th scope="col">Category</th><th class="col-num" scope="col">Live tokens</th><th class="col-num" scope="col">Median MC ÷ TVL</th><th class="col-num" scope="col">Multiple used</th></tr>
+          </thead>
+          <tbody id="cal-rows"></tbody>
+        </table>
+      </div>
+      <p class="table-foot" id="cal-foot"></p>
+    </article>
+
+    <article class="card">
+      <h2>Why a farm plan, not a price target</h2>
+      <p class="note">An implied value is the entry's own claim, never make.fun's. What a reader can act on is the position: every row carries six steps with the capital, the gas and the days each one takes. The plan is derived from the protocol's own record — its category, its chains, its TVL and its age — so it changes when the record changes, and no name is special-cased.</p>
+    </article>
+  </section>
+</main>
+
+<footer class="foot">
+  <p><strong>Token Radar</strong> ranks protocols whose record carries no token, by what a token would be worth if the protocol's record stayed as it is. A protocol that records no token may still have one: this board reads the record, not the world. Implied values are the entry's claim, not advice.</p>
+  <p class="foot-line">model <span id="foot-version">radar-2</span> · snapshot <span id="foot-asof">—</span> · source <span id="foot-source">—</span> · <span id="foot-count">—</span> protocols scored</p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
