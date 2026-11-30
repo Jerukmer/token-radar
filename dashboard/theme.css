@@ -86,7 +86,7 @@ h2 { margin: 0; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercas
 .kpi {
   background: linear-gradient(180deg, var(--panel-2), var(--panel));
   border: 1px solid var(--line); border-radius: var(--r);
-  padding: 10px 12px 9px; min-height: 74px;
+  padding: 8px 11px 7px; min-height: 68px;
   display: flex; flex-direction: column; justify-content: space-between;
 }
 .kpi .k-label { color: var(--dim-2); font-size: 10px; letter-spacing: 0.09em; text-transform: uppercase; font-weight: 700; }
@@ -151,17 +151,17 @@ table.board thead th {
   text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); white-space: nowrap;
 }
 table.board thead th.c-num { text-align: right; }
-table.board tbody td { padding: 7px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+table.board tbody td { padding: 4px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; line-height: 1.2; }
 table.board tbody tr { cursor: pointer; }
 table.board tbody tr:hover td { background: rgba(255, 183, 3, 0.035); }
 table.board tbody tr:last-child td { border-bottom: 0; }
 .c-rank { width: 58px; }
 .c-name { min-width: 250px; }
 .c-num { text-align: right; white-space: nowrap; font-family: var(--mono); }
-.rank { font-family: var(--mono); color: var(--dim-2); font-size: 11.5px; }
-.name { display: flex; flex-direction: column; line-height: 1.2; }
+table.board tbody td.rank { position: relative; padding-left: 19px; font-family: var(--mono); color: var(--dim-2); font-size: 11.5px; }
+.name { display: flex; flex-direction: column; line-height: 1.15; }
 .name b { font-weight: 600; font-size: 12.5px; }
-.name span { color: var(--dim-2); font-size: 10.5px; }
+.name span { color: var(--dim-2); font-size: 10.5px; line-height: 1.15; }
 .tag {
   display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 4px;
   font-size: 8.5px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700;
@@ -177,13 +177,13 @@ table.board tbody tr:last-child td { border-bottom: 0; }
 .odds { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; }
 .odds .ob { width: 26px; height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; display: block; }
 .odds .ob i { display: block; height: 100%; background: var(--blue); }
-.rank b { display: block; color: var(--ink); font-size: 12.5px; font-weight: 600; }
-.rank .rlo { display: block; font-size: 9px; color: var(--dim-2); white-space: nowrap; }
-.plan { font-size: 11px; color: var(--dim); }
+.rank b { display: block; color: var(--ink); font-size: 12.5px; font-weight: 600; line-height: 1.15; }
+.rank .rlo { display: block; font-size: 9px; color: var(--dim-2); white-space: nowrap; line-height: 1.15; }
+.plan { font-size: 11px; color: var(--dim); line-height: 1.2; }
 .plan b { color: var(--ink); font-weight: 600; }
 .plan b.up { color: var(--green); }
 .plan b.down { color: var(--red); }
-.plan span { display: block; margin-top: 1px; font-size: 9.5px; color: var(--dim-2); }
+.plan span { display: block; margin-top: 0; font-size: 9.5px; color: var(--dim-2); line-height: 1.15; }
 .tfoot { color: var(--dim-2); font-size: 10.5px; margin: 6px 2px 0; font-family: var(--mono); }
 
 /* ---------------------------------------------------------------- economics strip */
@@ -211,7 +211,7 @@ h1 .v { vertical-align: 5px; margin-left: 8px; font-size: 9.5px; }
 .ev-col { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: 6px 10px 4px; }
 .ev-col h3 { margin: 0 0 3px; font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim-2); font-weight: 700; }
 .ev-col table.mini { margin: 0; }
-.ev-col table.mini th, .ev-col table.mini td { padding: 2px 6px; font-size: 10.5px; }
+.ev-col table.mini th, .ev-col table.mini td { padding: 1px 6px; font-size: 10.5px; line-height: 1.25; }
 .ev-col p.note { margin: 4px 0 2px; font-size: 9.5px; }
 @media (max-width: 900px) { .ev { grid-template-columns: 1fr; } }
 table.deriv td:first-child { color: var(--dim-2); width: 34px; }
@@ -272,9 +272,9 @@ table.plan-table td:nth-child(2) { line-height: 1.45; }
 .tools button { font: inherit; font-size: 10px; color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 3px 8px; cursor: pointer; }
 .tools button:hover, .tools button.is-on { color: var(--amber); border-color: var(--amber); }
 .tools-note { margin-left: auto; font-size: 9.5px; color: var(--dim-2); }
-.pin { background: none; border: 0; padding: 0 3px 0 0; color: var(--dim-2); font-size: 11px; cursor: pointer; vertical-align: 1px; }
+.pin { position: absolute; left: 3px; top: 6px; background: none; border: 0; padding: 0; color: var(--dim-2); font-size: 11px; line-height: 1; cursor: pointer; }
 .pin.on { color: var(--amber); }
-.exp { display: block; font-size: 8.5px; color: var(--dim-2); font-family: var(--mono); letter-spacing: 0; }
+.exp { display: block; font-size: 8.5px; color: var(--dim-2); font-family: var(--mono); letter-spacing: 0; line-height: 1.15; }
 th[data-sort] { cursor: pointer; user-select: none; }
 th[data-sort]:hover, th.sorted { color: var(--amber); }
 th.sorted[data-dir="up"]::after { content: ' \25B2'; font-size: 8px; }
