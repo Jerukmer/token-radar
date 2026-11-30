@@ -266,3 +266,31 @@ table.plan-table td:nth-child(2) { line-height: 1.45; }
   .grid3 { grid-template-columns: 1fr; }
   .grid2, .detail-hero { grid-template-columns: 1fr; }
 }
+
+/* ---------------------------------------------------------------- tools, pins, compare, palette */
+.tools { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+.tools button { font: inherit; font-size: 10px; color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 3px 8px; cursor: pointer; }
+.tools button:hover, .tools button.is-on { color: var(--amber); border-color: var(--amber); }
+.tools-note { margin-left: auto; font-size: 9.5px; color: var(--dim-2); }
+.pin { background: none; border: 0; padding: 0 3px 0 0; color: var(--dim-2); font-size: 11px; cursor: pointer; vertical-align: 1px; }
+.pin.on { color: var(--amber); }
+.exp { display: block; font-size: 8.5px; color: var(--dim-2); font-family: var(--mono); letter-spacing: 0; }
+th[data-sort] { cursor: pointer; user-select: none; }
+th[data-sort]:hover, th.sorted { color: var(--amber); }
+th.sorted[data-dir="up"]::after { content: ' \25B2'; font-size: 8px; }
+th.sorted[data-dir="down"]::after { content: ' \25BC'; font-size: 8px; }
+body.compact td { padding-top: 2px; padding-bottom: 2px; }
+body.compact .name span { display: none; }
+.cmp { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; width: min(680px, 92vw); }
+.cmp::backdrop { background: rgba(0, 0, 0, 0.6); }
+.cmp h2 { margin: 0 0 10px; font-size: 13px; }
+.cmp-x { position: absolute; right: 10px; top: 8px; background: none; border: 0; color: var(--dim); font-size: 18px; cursor: pointer; }
+.cmp-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.cmp-pick label { display: flex; flex-direction: column; gap: 4px; font-size: 10px; color: var(--dim); }
+.cmp-pick select { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 5px; font: inherit; font-size: 11px; }
+.palette { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 30; display: flex; flex-direction: column; align-items: center; padding-top: 12vh; }
+.palette[hidden] { display: none; }
+.palette input { width: min(520px, 90vw); background: var(--panel); color: var(--ink); border: 1px solid var(--amber); border-radius: var(--r); padding: 10px 12px; font: inherit; font-size: 13px; outline: none; }
+#palette-list { width: min(520px, 90vw); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+#palette-list button { background: var(--panel); color: var(--dim); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; font: inherit; font-size: 11px; cursor: pointer; }
+#palette-list button:hover { color: var(--amber); border-color: var(--amber); }

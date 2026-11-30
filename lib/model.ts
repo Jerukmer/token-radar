@@ -196,6 +196,7 @@ export interface BoardRow {
   };
   comparables: Array<{ slug: string; name: string; tvl_usd: number; mcap_usd: number; ratio: number }>;
   farm_steps: string[];
+  action_label: string;
 }
 
 /** The dashboard's compact row: same numbers, fewer words. */
@@ -224,6 +225,7 @@ export interface RadarRow {
   maturity_multiplier: number;
   comparables: BoardRow['comparables'];
   farm_steps: string[];
+  action_label: string;
 }
 
 /** A live-token row for the page's live view: the market's own number, not the model's. */
@@ -794,6 +796,24 @@ function actionFor(p: SnapshotProtocol, capital: number, chain: string): string 
   return `Deposit $${capital} of USDC into ${name} on ${chain} and keep the position open through the snapshot`;
 }
 
+export function actionLabel(p: SnapshotProtocol): string {
+  const c = (p.category ?? '').toLowerCase();
+  const at = (w: string) => new RegExp(`\\b${w}`).test(c);
+  if (at('lend') || at('cdp') || c.includes('collateral')) return 'supply + borrow';
+  if (at('curator') || at('allocator') || at('vault') || at('risk')) return 'vault deposit';
+  if (at('dex') || at('yield') || c.includes('leveraged farm') || at('liquidity')) return 'LP and hold';
+  if (c.includes('bridge') || c.includes('cross chain')) return 'bridge and use';
+  if (at('staking') || c.includes('restak')) return 'stake and hold';
+  if (at('perpetual') || at('derivative') || at('basis') || at('option')) return 'hedged margin';
+  if (at('prediction')) return 'market position';
+  if (c.includes('stable')) return 'mint stable';
+  if (at('rwa') || at('index') || at('locker')) return 'mint yield asset';
+  if (at('insurance')) return 'buy cover';
+  if (at('ai') || at('agent')) return 'agent credits';
+  if (at('chain')) return 'use the app';
+  return 'deposit and hold';
+}
+
 export function stepText(step: { text: string; cost: string; time: string }): string {
   let s = `${step.text} Cost: ${step.cost}. Time: ${step.time}.`;
   if (s.length > 600) s = `${s.slice(0, 596)}...`;
@@ -973,6 +993,7 @@ export function buildBoard(snapshot: Snapshot, constants: ModelConstants = MODEL
       },
       comparables: comparables(s.p, liveProtocols),
       farm_steps: farmSteps(s.p, s.age, s.multiple, constants.ticket_usd).map(stepText),
+      action_label: actionLabel(s.p),
     };
   });
 }
@@ -1020,6 +1041,7 @@ export function radarRow(row: BoardRow): RadarRow {
     maturity_multiplier: row.model.maturity_multiplier,
     comparables: row.comparables,
     farm_steps: row.farm_steps,
+    action_label: row.action_label,
   };
 }
 
