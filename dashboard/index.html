@@ -16,7 +16,7 @@
     <span class="brand-text"><span class="wordmark">Launch Radar</span><span class="tagline">pre-token protocols, valued from their own record</span></span>
   </a>
   <div class="topmeta">
-    <span class="pill" id="model-pill"><span class="dot"></span><span id="model-ver">radar-3</span></span>
+    <span class="pill" id="model-pill"><span class="dot"></span><span id="model-ver">radar-4</span></span>
     <span class="metaline">snapshot <b id="snap-date">—</b> · <span id="snap-src">—</span> · <span class="ok">refitted in this browser</span></span>
   </div>
 </header>
@@ -57,6 +57,12 @@
       </select></label>
     </div>
 
+    <div class="econ">
+      <label class="slider"><span>Assumed drop if a token appears</span><input id="drop" type="range" min="0" max="500" step="10" value="100"><output id="dropval">$100</output></label>
+      <p class="assume" id="assume">Net = drop × token odds − plan cash cost: the position's capital comes back, the gas and fee do not. It is a stated assumption, not a promise.</p>
+      <div class="exports"><button type="button" id="csv">Export CSV</button><button type="button" id="json">Export JSON</button></div>
+    </div>
+
     <div class="tablewrap">
       <table class="board" id="board">
         <thead>
@@ -69,7 +75,7 @@
             <th class="c-num" scope="col">Token odds</th>
             <th class="c-num" scope="col">Implied value</th>
             <th class="c-num" scope="col">P25–P75</th>
-            <th class="c-num" scope="col">Plan cash</th>
+            <th class="c-num" scope="col">Net · per hour</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -96,20 +102,26 @@ implied     = TVL · multiple · growth · maturity
 growth      = 1 + clamp(7d, −60 … +150)% · 0.4
 maturity    = 0.55 + min(age, 1400)/1400 · 0.45</code></pre>
         <p class="note" id="fit-line"></p>
+        <ul class="notes">
+          <li><b>a and b</b> are fitted once on the live-token protocols, then frozen: the same constants score every row, so no name is special-cased.</li>
+          <li><b>Category effect</b> is a shrunk median residual, four live observations of prior: 32 categories, each pulled toward the market.</li>
+          <li><b>Growth and maturity</b> are printed claims about the record, not fitted terms; they cannot flip the fitted order on their own.</li>
+        </ul>
       </article>
       <article class="card">
         <h2>What survives out of sample</h2>
         <p class="note">Each row is fitted on three quarters and tested on the quarter it never saw; the walk-forward row trains only on protocols listed earlier and tests on later ones. A term stays only if it lowers both misses.</p>
-        <table class="mini" id="spec-table"><thead><tr><th>Specification</th><th class="n">Leave-out</th><th class="n">Walk-fwd</th><th class="n">Kept</th></tr></thead><tbody></tbody></table>
+        <table class="mini" id="spec-table"><thead><tr><th>Specification</th><th class="n">Leave-out</th><th class="n">Walk-fwd</th><th class="n">Sign</th><th class="n">Verdict</th></tr></thead><tbody></tbody></table>
         <p class="note" id="spec-note"></p>
+        <p class="terms" id="terms-line"></p>
       </article>
     </div>
 
     <div class="grid3">
       <article class="card">
         <h2>Is the printed range honest?</h2>
-        <table class="mini" id="range-table"><thead><tr><th>Band</th><th class="n">Held-out actuals inside</th></tr></thead><tbody></tbody></table>
-        <p class="note">A range is honest when its bands cover what they promise on rows the fit never saw.</p>
+        <table class="mini" id="range-table"><thead><tr><th>Band</th><th class="n">Leave-out</th><th class="n">Walk-fwd</th></tr></thead><tbody></tbody></table>
+        <p class="note" id="range-note"></p>
       </article>
       <article class="card">
         <h2>Peers' record of a token</h2>
@@ -121,8 +133,8 @@ maturity    = 0.55 + min(age, 1400)/1400 · 0.45</code></pre>
         <pre class="formula"><code>F(t)      = 1 − exp(−(t/λ)^k)
 λ = <span id="lam">—</span> days, k = <span id="kay">—</span>
 odds(12m) = (F(t+12m) − F(t)) / (1 − F(t))</code></pre>
-        <table class="mini" id="odds-table"><thead><tr><th>Check</th><th class="n">Brier</th></tr></thead><tbody></tbody></table>
-        <p class="note">Scored on held-out protocols: the fitted curve against predicting the base rate for everyone.</p>
+        <table class="mini" id="odds-table"><thead><tr><th>Specification</th><th class="n">Brier</th><th class="n">Verdict</th></tr></thead><tbody></tbody></table>
+        <p class="note" id="odds-spec-note"></p>
       </article>
     </div>
 
@@ -137,7 +149,8 @@ odds(12m) = (F(t+12m) − F(t)) / (1 − F(t))</code></pre>
         <h2>Stated, not fitted</h2>
         <ul class="notes">
           <li><b>Growth and maturity</b> are claims about the record, printed at the top; they are not fitted terms and cannot flip the fitted order on their own.</li>
-          <li><b>Plan cash</b> is the capital a position needs plus gas and a 6% fee; hours are setup, a ten-minute weekly action and a check at the end.</li>
+          <li><b>Plan cash</b> is the capital a position needs plus gas and a 0.6% swap fee; hours are setup, a ten-minute weekly action and a check at the end.</li>
+          <li><b>Net</b> is a stated assumption: the assumed drop, weighted by the token odds, minus the plan's cash cost. The slider on the board changes it for every row and every export; the capital itself is returned and never counted as a cost.</li>
           <li><b>Odds</b> are the peers' record, not a promise: the snapshot says which protocols record a token, never when one appears.</li>
           <li><b>Implied value is this entry's claim</b>, never make.fun's, and it predicts neither a token nor its date.</li>
         </ul>
@@ -163,7 +176,7 @@ odds(12m) = (F(t+12m) − F(t)) / (1 − F(t))</code></pre>
 
 <footer class="foot">
   <p><b>Launch Radar</b> ranks pre-token protocols by what a token would be worth if the record stayed as it is, and prints the odds the peers' record gives it. A protocol that records no token may still have one: this board reads the record, not the world.</p>
-  <p class="foot-line">model <b id="foot-ver">radar-3</b> · snapshot <b id="foot-date">—</b> · <span id="foot-count">—</span> protocols scored · <span id="foot-src">—</span></p>
+  <p class="foot-line">model <b id="foot-ver">radar-4</b> · snapshot <b id="foot-date">—</b> · <span id="foot-count">—</span> protocols scored · <span id="foot-src">—</span></p>
 </footer>
 
 <script src="../data.js"></script>
