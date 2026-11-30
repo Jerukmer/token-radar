@@ -151,8 +151,13 @@
   function perHourOf(r) {
     return netOf(r) / Math.max(0.05, r.plan.hours);
   }
+  function verdictOf(r) {
+    const net = netOf(r);
+    if (net > 0) return 'farm';
+    return sliceOf(r) >= r.plan.gas_usd ? 'thin' : 'skip';
+  }
   function isFarm(r) {
-    return netOf(r) > 0;
+    return verdictOf(r) === 'farm';
   }
 
   /*  */
@@ -166,15 +171,43 @@
     '<div class="kpi ' + (cls || '') + '"><div class="k-label">' + label + '</div><div class="k-value">' + value + '</div><div class="k-sub">' + sub + '</div></div>';
 
   function renderKpis() {
-    const farmN = rows.filter(isFarm).length;
+    const farmN = rows.filter((r) => verdictOf(r) === 'farm').length;
+    const thinN = rows.filter((r) => verdictOf(r) === 'thin').length;
     const evSum = rows.reduce((a, r) => a + r.expected_value_usd, 0);
     $('kpis').innerHTML =
       kpi('Ranked pre-token', D.board_size, D.watchlist_size + ' watchlist + ' + D.early_size + ' early below the floor') +
       kpi('Launch value, summed', money(D.total_implied_usd), 'at the peers\u2019 odds ' + money(evSum) + ' \u00b7 rank 1 ' + esc(rows[0].name), 'is-amber') +
       kpi('Held-out miss', '\u00d7' + kept.leave_out_x, 'vs \u00d7' + flat.leave_out_x + ' flat \u00b7 ' + ev.leave_out_n + ' rows never fitted', 'is-green') +
       kpi('Token odds, Brier', od.brier.toFixed(4), 'vs ' + od.base_brier.toFixed(4) + ' base \u00b7 ' + D.horizon_months + '-month', 'is-blue') +
-      kpi('Worth farming', farmN + ' / ' + rows.length, exact(state.ticket) + ' ticket \u00b7 ' + state.share + '% drop share \u00b7 net of gas and T-bill', farmN > 0 ? 'is-green' : '') +
+      kpi('Farm / thin', farmN + ' / ' + thinN, exact(state.ticket) + ' ticket \u00b7 ' + state.share + '% share \u00b7 net of gas and T-bill', farmN > 0 ? 'is-green' : '') +
       kpi('Watchlist ranked', D.accounting.ranked_watchlist + ' / ' + D.watchlist_size, 'every listed protocol has a row', 'is-green');
+  }
+
+  function renderFormula() {
+    $('formula-line').innerHTML =
+      '<b>implied</b> = TVL \u00d7 exp(' + fit.intercept + ' + ' + fit.slope + '\u00b7(log10 TVL \u2212 9) + category) \u00d7 growth \u00d7 maturity' +
+      ' \u00b7 <b>odds</b> = Weibull(age; \u03bb ' + od.weibull_lambda + ', k ' + od.weibull_k + ')' +
+      ' \u00b7 <b>expected</b> = implied \u00d7 odds' +
+      ' \u00b7 <b>slice</b> = ' + state.share + '% \u00d7 expected \u00d7 ' + exact(state.ticket) + ' / TVL' +
+      ' \u00b7 <b>net</b> = slice \u2212 gas \u2212 T-bill ' + model.tbill_pct + '%';
+  }
+
+  function renderEvidence() {
+    const val = ev.specs
+      .map(
+        (s) =>
+          '<tr><td>' + esc(s.name) + '</td><td class="n">\u00d7' + s.leave_out_x.toFixed(2) + '</td><td class="n">\u00d7' + s.walk_forward_x.toFixed(2) + '</td><td class="n ' + (s.verdict === 'kept' ? 'up' : s.verdict === 'baseline' ? 'muted' : 'down') + '">' + (s.verdict === 'not kept' ? 'dropped' : s.verdict) + '</td></tr>',
+      )
+      .join('');
+    const odds = od.specs
+      .map(
+        (s) =>
+          '<tr><td>' + esc(s.name) + '</td><td class="n">' + s.brier.toFixed(4) + '</td><td class="n ' + (s.kept ? 'up' : 'muted') + '">' + (s.kept ? 'kept' : s.name === 'base rate' ? 'base' : 'dropped') + '</td></tr>',
+      )
+      .join('');
+    $('ev').innerHTML =
+      '<div class="ev-col"><h3>Value terms, added in order</h3><table class="mini"><thead><tr><th>Term</th><th class="n">Leave-out</th><th class="n">Walk-fwd</th><th class="n">Verdict</th></tr></thead><tbody>' + val + '</tbody></table></div>' +
+      '<div class="ev-col"><h3>Odds terms, added in order</h3><table class="mini"><thead><tr><th>Term</th><th class="n">Brier</th><th class="n">Verdict</th></tr></thead><tbody>' + odds + '</tbody></table><p class="note">A term stays only when its held-out score falls and its sign survives 80% of 60 bootstrap refits.</p></div>';
   }
 
   const ac = D.accounting;
@@ -248,11 +281,13 @@
     '<button type="button" data-tier="early">Early <b>' + counts.early + '</b></button>';
 
   function renderVerdicts() {
-    const farm = rows.filter(isFarm).length;
+    const c = { farm: 0, thin: 0, skip: 0 };
+    rows.forEach((r) => { c[verdictOf(r)]++; });
     $('verdicts').innerHTML =
       '<button type="button" class="' + (state.verdict === 'any' ? 'is-on' : '') + '" data-verdict="any">Any <b>' + rows.length + '</b></button>' +
-      '<button type="button" class="' + (state.verdict === 'farm' ? 'is-on' : '') + '" data-verdict="farm">Farm <b>' + farm + '</b></button>' +
-      '<button type="button" class="' + (state.verdict === 'skip' ? 'is-on' : '') + '" data-verdict="skip">Skip <b>' + (rows.length - farm) + '</b></button>';
+      '<button type="button" class="' + (state.verdict === 'farm' ? 'is-on' : '') + '" data-verdict="farm">Farm <b>' + c.farm + '</b></button>' +
+      '<button type="button" class="' + (state.verdict === 'thin' ? 'is-on' : '') + '" data-verdict="thin">Thin <b>' + c.thin + '</b></button>' +
+      '<button type="button" class="' + (state.verdict === 'skip' ? 'is-on' : '') + '" data-verdict="skip">Skip <b>' + c.skip + '</b></button>';
   }
 
   const maxOdds = Math.max(...rows.map((r) => r.odds));
@@ -262,8 +297,7 @@
     let out = rows.filter((r) => {
       if (state.tier === 'watch' && !r.watch) return false;
       if (state.tier === 'early' && r.watch) return false;
-      if (state.verdict === 'farm' && !isFarm(r)) return false;
-      if (state.verdict === 'skip' && isFarm(r)) return false;
+      if (state.verdict !== 'any' && verdictOf(r) !== state.verdict) return false;
       if (state.cat && (r.category ?? 'Uncategorised') !== state.cat) return false;
       if (state.chain && !r.chains.includes(state.chain)) return false;
       if (q && !(r.name + ' ' + r.slug + ' ' + (r.category ?? '') + ' ' + r.chains.join(' ')).toLowerCase().includes(q)) return false;
@@ -295,7 +329,7 @@
         const w = Math.max(3, Math.round((r.odds / maxOdds) * 100));
         const net = netOf(r);
         const ph = perHourOf(r);
-        const farm = net > 0;
+        const v = verdictOf(r);
         const same = r.rank_low === r.rank_high;
         return (
           '<tr data-slug="' + esc(r.slug) + '">' +
@@ -306,9 +340,9 @@
           '<td class="c-num">' + age(r.age_days) + '</td>' +
           '<td class="c-num"><span class="odds"><span class="ob"><i style="width:' + w + '%"></i></span>' + Math.round(r.odds * 100) + '%</span></td>' +
           '<td class="c-num value">' + money(r.implied_value_usd) + '</td>' +
-          '<td class="c-num">' + money(r.expected_value_usd) + '</td>' +
-          '<td class="c-num"><span class="v ' + (farm ? 'farm' : 'skip') + '">' + (farm ? 'farm' : 'skip') + '</span></td>' +
-          '<td class="c-num plan"><b class="' + (farm ? 'up' : 'down') + '">' + signed(net) + '</b><span>' + signed(ph) + '/h \u00b7 ' + r.farm_steps.length + ' steps \u00b7 ' + r.plan.hold_days + ' d</span></td>' +
+          '<td class="c-num range">' + money(r.implied_low_usd) + '\u2013' + money(r.implied_high_usd) + '</td>' +
+          '<td class="c-num"><span class="v ' + v + '">' + v + '</span></td>' +
+          '<td class="c-num plan"><b class="' + (v === 'farm' ? 'up' : 'down') + '">' + signed(net) + '</b><span>' + signed(ph) + '/h \u00b7 ' + r.farm_steps.length + ' steps \u00b7 ' + r.plan.hold_days + ' d</span></td>' +
           '</tr>'
         );
       })
@@ -365,8 +399,10 @@
     $('econ-note').textContent =
       'slice = ' + state.share + '% \u00d7 expected value \u00d7 ' + exact(state.ticket) + ' / TVL; net = slice \u2212 gas \u2212 T-bill ' + model.tbill_pct + '% forgone. Stated assumptions, not promises.';
     const farmN = rows.filter(isFarm).length;
+    const thinN = rows.filter((r) => verdictOf(r) === 'thin').length;
     $('econ-model-note').textContent =
-      'At the default ' + exact(state.ticket) + ' ticket and ' + state.share + '% drop share, ' + farmN + ' of ' + rows.length + ' rows clear zero after gas and the T-bill. The board chips move that count and every net on the page.';
+      'At the ' + exact(state.ticket) + ' ticket and ' + state.share + '% drop share, ' + farmN + ' rows farm and ' + thinN + ' more cover gas but not the T-bill. The board chips move that count and every net on the page.';
+    renderFormula();
   }
   $('tickets').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-ticket]');
@@ -410,7 +446,7 @@
     const head = ['rank', 'rank_low', 'rank_high', 'slug', 'name', 'category', 'chains', 'tvl_usd', 'change_7d', 'age_days', 'token_odds', 'implied_usd', 'implied_low_usd', 'implied_high_usd', 'expected_value_usd', 'ticket_usd', 'drop_share_pct', 'slice_usd', 'gas_usd', 'opp_usd', 'net_usd', 'net_per_hour_usd', 'verdict', 'plan_hours', 'hold_days'];
     const lines = [head.join(',')];
     for (const r of filtered()) {
-      lines.push([r.rank, r.rank_low, r.rank_high, r.slug, r.name, r.category ?? '', r.chains.join('|'), r.tvl_usd, r.change_7d ?? '', r.age_days ?? '', r.odds, r.implied_value_usd, r.implied_low_usd, r.implied_high_usd, r.expected_value_usd, state.ticket, state.share, sliceOf(r).toFixed(2), r.plan.gas_usd, oppOf(r).toFixed(2), netOf(r).toFixed(2), perHourOf(r).toFixed(2), isFarm(r) ? 'farm' : 'skip', r.plan.hours, r.plan.hold_days].map(csvCell).join(','));
+      lines.push([r.rank, r.rank_low, r.rank_high, r.slug, r.name, r.category ?? '', r.chains.join('|'), r.tvl_usd, r.change_7d ?? '', r.age_days ?? '', r.odds, r.implied_value_usd, r.implied_low_usd, r.implied_high_usd, r.expected_value_usd, state.ticket, state.share, sliceOf(r).toFixed(2), r.plan.gas_usd, oppOf(r).toFixed(2), netOf(r).toFixed(2), perHourOf(r).toFixed(2), verdictOf(r), r.plan.hours, r.plan.hold_days].map(csvCell).join(','));
     }
     download('launch-radar.csv', lines.join('\n') + '\n', 'text/csv');
   });
@@ -421,19 +457,10 @@
       plan: r.plan, ticket_usd: state.ticket, drop_share_pct: state.share,
       slice_usd: Math.round(sliceOf(r) * 100) / 100, opp_usd: Math.round(oppOf(r) * 100) / 100,
       net_usd: Math.round(netOf(r) * 100) / 100, net_per_hour_usd: Math.round(perHourOf(r) * 100) / 100,
-      verdict: isFarm(r) ? 'farm' : 'skip',
+      verdict: verdictOf(r),
     }));
     download('launch-radar.json', JSON.stringify({ as_of: D.as_of, model: D.model_version, ticket_usd: state.ticket, drop_share_pct: state.share, rows: payload }, null, 2), 'application/json');
   });
-
-  /*  */
-  $('live-rows').innerHTML = D.live
-    .map(
-      (r, i) =>
-        '<tr><td class="rank">' + (i + 1) + '</td><td><div class="name"><b>' + esc(r.name) + '</b><span>' + esc(r.slug) + '</span></div></td><td class="muted">' + esc(r.category ?? 'Uncategorised') + '</td><td class="c-num">' + money(r.tvl_usd) + '</td><td class="c-num">' + money(r.mcap_usd ?? 0) + '</td><td class="c-num">' + ((r.mcap_usd ?? 0) / Math.max(1, r.tvl_usd)).toFixed(2) + '\u00d7</td><td class="c-num ' + (r.change_7d === null ? 'muted' : r.change_7d >= 0 ? 'up' : 'down') + '">' + (r.change_7d === null ? '\u2014' : pct(r.change_7d)) + '</td></tr>',
-    )
-    .join('');
-  $('live-foot').textContent = D.live.length + ' live-token protocols by market cap \u00b7 the fit reads ' + D.sample.length + ' usable mcap/TVL observations from the snapshot';
 
   /*  */
   function parseStep(step) {
@@ -451,6 +478,7 @@
     const m = multipleFor(r);
     const net = netOf(r);
     const farm = net > 0;
+    const v = verdictOf(r);
     const cat = r.category ?? 'Uncategorised';
     const effect = effectOf.get(cat) ?? 0;
     const sizeMult = Math.exp(fit.intercept + fit.slope * (Math.log10(r.tvl_usd) - 9));
@@ -500,7 +528,7 @@
       '<tr><td class="n">\u2713</td><td>recomputed in this browser; board.json rank ' + r.rank + ' holds the same figure</td><td class="n ok">match</td></tr>' +
       '</tbody></table>';
     const econ =
-      '<div class="big ' + (farm ? 'up' : 'down') + '">' + (farm ? 'FARM' : 'SKIP') + '<small> net ' + signed(net) + ' at ' + exact(state.ticket) + ' and a ' + state.share + '% drop share</small></div>' +
+      '<div class="big ' + (v === 'farm' ? 'up' : v === 'thin' ? 'warn' : 'down') + '">' + v.toUpperCase() + '<small> net ' + signed(net) + ' at ' + exact(state.ticket) + ' and a ' + state.share + '% drop share</small></div>' +
       '<table class="mini"><tbody>' +
       '<tr><td>slice = ' + state.share + '% \u00d7 expected value \u00d7 ticket / TVL</td><td class="n">' + exact(slice) + '</td></tr>' +
       '<tr><td>gas for the plan</td><td class="n">' + exact(r.plan.gas_usd) + '</td></tr>' +
@@ -516,7 +544,7 @@
       '<tr><td>14.0%</td>' + sensCell(14, 1000) + sensCell(14, 5000) + sensCell(14, 25000) + '</tr>' +
       '</tbody></table>';
     host.innerHTML =
-      '<div class="detail-head"><div class="detail-title"><a class="back" href="#/">\u2190 the board</a><h1>' + esc(r.name) + (r.watch ? '<span class="tag">watchlist</span>' : '<span class="tag early">early</span>') + '<span class="v ' + (farm ? 'farm' : 'skip') + '">' + (farm ? 'farm' : 'skip') + '</span></h1><p>' + esc(cat) + ' \u00b7 ' + esc(r.chains.join(', ') || 'no chain') + ' \u00b7 rank ' + r.rank + ' of ' + rows.length + ' (10th\u201390th: ' + r.rank_low + '\u2013' + r.rank_high + ') \u00b7 ' + age(r.age_days) + ' with no token</p></div><span class="pill"><span class="dot"></span>model ' + esc(D.model_version) + '</span></div>' +
+      '<div class="detail-head"><div class="detail-title"><a class="back" href="#/">\u2190 the board</a><h1>' + esc(r.name) + (r.watch ? '<span class="tag">watchlist</span>' : '<span class="tag early">early</span>') + '<span class="v ' + v + '">' + v + '</span></h1><p>' + esc(cat) + ' \u00b7 ' + esc(r.chains.join(', ') || 'no chain') + ' \u00b7 rank ' + r.rank + ' of ' + rows.length + ' (10th\u201390th: ' + r.rank_low + '\u2013' + r.rank_high + ') \u00b7 ' + age(r.age_days) + ' with no token</p></div><span class="pill"><span class="dot"></span>model ' + esc(D.model_version) + '</span></div>' +
       '<div class="detail-hero">' +
       '<div class="card"><h2>How the figure is made</h2>' + deriv + '</div>' +
       '<div class="card"><h2>Farm economics \u00b7 ' + exact(state.ticket) + ' ticket \u00b7 ' + state.share + '% drop share</h2>' + econ + '</div></div>' +
@@ -555,19 +583,6 @@
   $('terms-line').innerHTML =
     '<b>' + ev.terms_kept + ' / ' + ev.terms_tested + '</b> value terms survive both splits and the sign test \u00b7 <b>' + od.terms_kept + ' / ' + od.terms_tested + '</b> odds terms beat the age curve \u00b7 the ladder, not an opinion, decides what the board uses.';
 
-  $('repro').innerHTML =
-    '<span' + (fitOk ? '' : ' class="bad"') + '>value refit on ' + refit.n + ' live rows, ' + refit.cats + ' categories, ' + dTxt + (fitOk ? ' = main.ts' : ' \u2260 main.ts') + '</span>' +
-    '<span' + (orefit.ok ? '' : ' class="bad"') + '>odds refit on ' + orefit.n + ' peers, ' + oTxt + (orefit.ok ? ' = main.ts' : ' \u2260 main.ts') + '</span>' +
-    '<span' + (reproduced === rows.length ? '' : ' class="bad"') + '>' + reproduced + ' / ' + rows.length + ' rows recomputed</span>' +
-    '<span' + (hash === D.checksum ? '' : ' class="bad"') + '>checksum ' + hash + (hash === D.checksum ? ' = main.ts' : ' \u2260 main.ts') + '</span>' +
-    '<span' + (sum === D.total_implied_usd ? '' : ' class="bad"') + '>total ' + money(sum) + (sum === D.total_implied_usd ? ' equal' : ' differs') + '</span>' +
-    '<span' + (ranksOk && valuesOk && intervalsOk ? '' : ' class="bad"') + '>ranks 1\u2013' + rows.length + ', values never rise, bands hold</span>';
-  $('hashbox').textContent =
-    'value refit a=' + refit.a.toFixed(4) + ' b=' + refit.b.toFixed(4) + ' \u00b7 ' + dTxt + ' against the program\u2019s fit\n' +
-    'odds refit lambda=' + orefit.lambda + ' k=' + orefit.k.toFixed(2) + ' \u00b7 ' + (orefit.ok ? 'equal' : 'differs') + ' against the program\u2019s curve\n' +
-    'fit a=' + fit.intercept + ' b=' + fit.slope + ' \u00b7 lambda=' + od.weibull_lambda + ' k=' + od.weibull_k + '\n' +
-    'board ' + rows.length + ' rows \u00b7 checksum ' + hash + ' \u00b7 total ' + exact(D.total_implied_usd);
-
   $('cat-table').querySelector('tbody').innerHTML = fit.categories
     .slice(0, 24)
     .map(
@@ -577,7 +592,7 @@
     .join('');
 
   /*  */
-  const views = ['board', 'detail', 'model', 'live'];
+  const views = ['board', 'detail', 'model'];
   function show(view) {
     for (const v of views) $('view-' + v).hidden = v !== view;
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('is-on', t.dataset.view === view));
@@ -585,7 +600,7 @@
   document.querySelectorAll('.tab').forEach((t) =>
     t.addEventListener('click', () => {
       const v = t.dataset.view;
-      location.hash = v === 'board' ? '#/' : v === 'live' ? '#/live' : '#/model';
+      location.hash = v === 'board' ? '#/' : '#/model';
     }),
   );
   $('snap-date').textContent = D.as_of;
@@ -604,11 +619,12 @@
       show('detail');
       window.scrollTo(0, 0);
     } else if (h === 'model') show('model');
-    else if (h === 'live') show('live');
     else show('board');
   }
   window.addEventListener('hashchange', route);
   renderKpis();
+  renderFormula();
+  renderEvidence();
   renderVerdicts();
   paintEcon();
   renderBoard();

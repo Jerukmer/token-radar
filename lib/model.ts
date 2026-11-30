@@ -809,47 +809,47 @@ export function farmSteps(p: SnapshotProtocol, age: number | null, multiple: num
   const ratioPct = Math.round(multiple * 100);
   return [
     {
-      text: `Open a fresh wallet for ${p.name} alone and keep its seed phrase offline, so the activity is one identity and not mixed with your main holdings`,
+      text: `Day 0 \u2014 Open a fresh wallet for ${p.name} alone and keep its seed phrase offline, so the activity is one identity and not mixed with your main holdings`,
       cost: 'under $3 of gas for the first transaction',
       time: '5 minutes',
     },
     {
-      text: actionFor(p, ticket, chain),
+      text: `Day 0 \u2014 ` + actionFor(p, ticket, chain),
       cost: `$${ticket.toLocaleString('en-US')} of capital and about $${gas} of gas`,
       time: '15 minutes to set up',
     },
     {
-      text: `Approve only the exact contract ${p.name}'s own app names for this position, with no unlimited allowance, and revoke it when the position closes`,
+      text: `Day 0 \u2014 Approve only the exact contract ${p.name}'s own app names for this position, with no unlimited allowance, and revoke it when the position closes`,
       cost: 'about $1.50 of gas for the approval',
       time: '5 minutes',
     },
     {
-      text: `Repeat a qualifying action ${cadence}: a deposit, a borrow, a swap or a vote through ${p.name}'s own app, never through a link someone sent you`,
+      text: `Day 1 \u2014 Repeat a qualifying action ${cadence}: a deposit, a borrow, a swap or a vote through ${p.name}'s own app, never through a link someone sent you`,
       cost: 'about $2 of gas a week',
       time: '10 minutes a week',
     },
     {
-      text: `Check the health of the position before every extra deposit: if ${p.name}'s TVL falls below ${Math.max(1, Math.round(p.tvl_usd * 0.7 / 1e6))}M, stop adding and plan the exit`,
+      text: `Day 7 \u2014 Check the health of the position before every extra deposit: if ${p.name}'s TVL falls below ${Math.max(1, Math.round(p.tvl_usd * 0.7 / 1e6))}M, stop adding and plan the exit`,
       cost: 'no fee to check, and $2 to unwind if it comes to that',
       time: '5 minutes a week',
     },
     {
-      text: `Hold the position for at least ${hold} days so more than one snapshot counts it, and do not move the wallet's funds out between snapshots`,
+      text: `Days 0\u2013${hold} \u2014 Hold the position for at least ${hold} days so more than one snapshot counts it, and do not move the wallet's funds out between snapshots`,
       cost: `the $${ticket.toLocaleString('en-US')} stays in the position`,
       time: `${hold} days`,
     },
     {
-      text: `Watch ${p.name}'s official page and its own announcement channel for a points or token programme; a live token in its category trades near ${ratioPct}% of TVL, which is what this plan is farming`,
+      text: `Day 7 \u2014 Watch ${p.name}'s official page and its own announcement channel for a points or token programme; a live token in its category trades near ${ratioPct}% of TVL, which is what this plan is farming`,
       cost: 'no fee to check, and never pay to claim',
       time: '10 minutes',
     },
     {
-      text: `Before claiming anything, open ${p.name}'s official site in a fresh tab and compare the token address it prints with the one in the announcement, never with a link from a reply or a direct message`,
+      text: `Day ${hold} \u2014 Before claiming anything, open ${p.name}'s official site in a fresh tab and compare the token address it prints with the one in the announcement, never with a link from a reply or a direct message`,
       cost: 'no fee, and a hardware wallet to sign if you have one',
       time: '10 minutes',
     },
     {
-      text: `Log the wallet, every transaction hash and the dates in one file, so the position can be repeated for the next snapshot or unwound without guessing`,
+      text: `Day ${hold} \u2014 Log the wallet, every transaction hash and the dates in one file, so the position can be repeated for the next snapshot or unwound without guessing`,
       cost: 'nothing but the log',
       time: '5 minutes',
     },

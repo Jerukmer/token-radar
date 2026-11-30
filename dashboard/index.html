@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
-<a class="skip" href="#rows">Skip to the board</a>
+<a class="skip-link" href="#rows">Skip to the board</a>
 
 <header class="top">
   <a class="brand" href="#/">
@@ -25,6 +25,10 @@
   <section class="view" id="view-board" aria-label="The board">
     <div class="kpis" id="kpis"></div>
 
+    <p class="formula-line" id="formula-line"></p>
+
+    <div class="ev" id="ev"></div>
+
     <div class="ledger">
       <div class="ledger-head">
         <h2>Protocol accounting</h2>
@@ -40,7 +44,6 @@
       <nav class="tabs" aria-label="Views">
         <button type="button" class="tab is-on" data-view="board">Board</button>
         <button type="button" class="tab" data-view="model">Model</button>
-        <button type="button" class="tab" data-view="live">Live tokens</button>
       </nav>
       <div class="segs" id="tiers" role="group" aria-label="Tier"></div>
       <div class="segs" id="verdicts" role="group" aria-label="Verdict"></div>
@@ -87,9 +90,9 @@
             <th class="c-num" scope="col">No token for</th>
             <th class="c-num" scope="col">Token odds</th>
             <th class="c-num" scope="col">Launch value</th>
-            <th class="c-num" scope="col">At odds</th>
+            <th class="c-num" scope="col">P25–P75</th>
             <th class="c-num" scope="col">Verdict</th>
-            <th class="c-num" scope="col">Net · per hour</th>
+            <th class="c-num" scope="col">Net · plan</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -111,7 +114,7 @@
       <pre class="formula"><code>slice = drop share × expected value × ticket / TVL
 net   = slice − gas − T-bill (4.6% × ticket × days / 365)
 net/h = net / hands-on hours
-verdict: farm when net &gt; 0, skip otherwise</code></pre>
+verdict: farm when net &gt; 0, thin when the slice still covers gas, skip otherwise</code></pre>
       <p class="note" id="econ-model-note"></p>
       <p class="note">The drop share and the T-bill are stated assumptions, printed and adjustable on the board: the page never hides them inside a score. A plan that cannot clear the T-bill at any ticket says so.</p>
     </article>
@@ -162,38 +165,21 @@ odds(12m) = (F(t+12m) − F(t)) / (1 − F(t))</code></pre>
       </article>
     </div>
 
-    <div class="grid2">
-      <article class="card">
-        <h2>Refits and reproduces, here</h2>
-        <p class="note">This page refits the value model on the snapshot's own live-token sample, recomputes every row from its raw fields with the printed constants, then hashes the rows. If the page and the program disagree, this block says so.</p>
-        <div class="repro" id="repro"></div>
-        <pre class="hash" id="hashbox"></pre>
-      </article>
-      <article class="card">
-        <h2>Stated, not fitted</h2>
-        <ul class="notes">
-          <li><b>Growth and maturity</b> are claims about the record, printed at the top; they are not fitted terms and cannot flip the fitted order on their own.</li>
-          <li><b>Net</b> is stated: drop share × expected value × ticket / TVL, minus gas and the T-bill the ticket would earn. The board's chips change it for every row and export; the ticket is returned, never a cost.</li>
-          <li><b>Odds</b> are the peers' record, not a promise: the snapshot says which protocols record a token, never when one appears.</li>
-          <li><b>Implied value is this entry's claim</b>, never make.fun's, and it predicts neither a token nor its date.</li>
-        </ul>
-      </article>
-    </div>
+    <article class="card">
+      <h2>Stated, not fitted</h2>
+      <ul class="notes">
+        <li><b>Growth and maturity</b> are claims about the record, printed at the top; they are not fitted terms and cannot flip the fitted order on their own.</li>
+        <li><b>Net</b> is stated: drop share × expected value × ticket / TVL, minus gas and the T-bill the ticket would earn. The board's chips change it for every row and export; the ticket is returned, never a cost.</li>
+        <li><b>Odds</b> are the peers' record, not a promise: the snapshot says which protocols record a token, never when one appears.</li>
+        <li><b>Implied value is this entry's claim</b>, never make.fun's, and it predicts neither a token nor its date.</li>
+      </ul>
+    </article>
 
     <article class="card">
       <h2>Category effects, learned from live tokens</h2>
       <p class="note">The multiple at $1B of TVL, after the size curve and the category effect. Categories with few live tokens are pulled toward the market by a four-observation prior.</p>
       <div class="tablewrap short"><table class="mini" id="cat-table"><thead><tr><th>Category</th><th class="n">Live tokens</th><th class="n">Median mcap/TVL</th><th class="n">Effect</th><th class="n">Multiple at $1B</th></tr></thead><tbody></tbody></table></div>
     </article>
-  </section>
-
-  <section class="view" id="view-live" aria-label="Live tokens" hidden>
-    <div class="section-head">
-      <h1>Tokens that already trade</h1>
-      <p>These protocols record a token, so the market prices them. The board never scores them; it reads them to learn what a token is worth against its protocol's TVL.</p>
-    </div>
-    <div class="tablewrap"><table class="board" id="live-table"><thead><tr><th class="c-rank">#</th><th>Protocol</th><th>Category</th><th class="c-num">TVL</th><th class="c-num">Market cap</th><th class="c-num">MC ÷ TVL</th><th class="c-num">7d</th></tr></thead><tbody id="live-rows"></tbody></table></div>
-    <p class="tfoot" id="live-foot"></p>
   </section>
 </main>
 
