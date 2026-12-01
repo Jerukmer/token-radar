@@ -135,14 +135,14 @@
 
   const state = { q: '', cat: '', chain: '', sort: 'rank', dir: 1, tier: 'all', verdict: 'any', ticket: model.ticket_usd ?? 5000, share: model.drop_share_pct ?? 3.5 };
   const pinned = new Set();
-  function sliceOf(r) {
+  function dropOf(r) {
     return ((state.share / 100) * r.implied_value_usd * state.ticket) / Math.max(1, r.tvl_usd);
   }
   function oppOf(r) {
     return state.ticket * ((model.tbill_pct ?? 4.6) / 100) * (r.plan.hold_days / 365);
   }
   function netOf(r) {
-    return sliceOf(r) - r.plan.gas_usd - r.plan.fee_usd;
+    return dropOf(r) - r.plan.gas_usd - r.plan.fee_usd;
   }
   function perHourOf(r) {
     return netOf(r) / Math.max(0.05, r.plan.hours);
@@ -459,7 +459,7 @@
     const head = ['rank', 'rank_low', 'rank_high', 'slug', 'name', 'category', 'chains', 'tvl_usd', 'change_7d', 'age_days', 'token_odds', 'implied_usd', 'implied_low_usd', 'implied_high_usd', 'expected_value_usd', 'ticket_usd', 'drop_share_pct', 'drop_usd', 'gas_usd', 'bench_usd', 'net_usd', 'net_per_hour_usd', 'verdict', 'plan_hours', 'hold_days'];
     const lines = [head.join(',')];
     for (const r of filtered()) {
-      lines.push([r.rank, r.rank_low, r.rank_high, r.slug, r.name, r.category ?? '', r.chains.join('|'), r.tvl_usd, r.change_7d ?? '', r.age_days ?? '', r.odds, r.implied_value_usd, r.implied_low_usd, r.implied_high_usd, r.expected_value_usd, state.ticket, state.share, sliceOf(r).toFixed(2), r.plan.gas_usd, oppOf(r).toFixed(2), netOf(r).toFixed(2), perHourOf(r).toFixed(2), verdictOf(r), r.plan.hours, r.plan.hold_days].map(csvCell).join(','));
+      lines.push([r.rank, r.rank_low, r.rank_high, r.slug, r.name, r.category ?? '', r.chains.join('|'), r.tvl_usd, r.change_7d ?? '', r.age_days ?? '', r.odds, r.implied_value_usd, r.implied_low_usd, r.implied_high_usd, r.expected_value_usd, state.ticket, state.share, dropOf(r).toFixed(2), r.plan.gas_usd, oppOf(r).toFixed(2), netOf(r).toFixed(2), perHourOf(r).toFixed(2), verdictOf(r), r.plan.hours, r.plan.hold_days].map(csvCell).join(','));
     }
     download('launch-radar.csv', lines.join('\n') + '\n', 'text/csv');
   });
@@ -468,7 +468,7 @@
       rank: r.rank, rank_low: r.rank_low, rank_high: r.rank_high, slug: r.slug, name: r.name, category: r.category,
       tvl_usd: r.tvl_usd, implied_value_usd: r.implied_value_usd, token_odds: r.odds, expected_value_usd: r.expected_value_usd,
       plan: r.plan, ticket_usd: state.ticket, drop_share_pct: state.share,
-      drop_usd: Math.round(sliceOf(r) * 100) / 100, bench_usd: Math.round(oppOf(r) * 100) / 100,
+      drop_usd: Math.round(dropOf(r) * 100) / 100, bench_usd: Math.round(oppOf(r) * 100) / 100,
       net_usd: Math.round(netOf(r) * 100) / 100, net_per_hour_usd: Math.round(perHourOf(r) * 100) / 100,
       verdict: verdictOf(r),
     }));
@@ -497,7 +497,7 @@
     const liveInCat = (fit.categories.find((c) => c.category === cat) || {}).live_count ?? 0;
     const p10 = Math.max(1, Math.round(r.implied_value_usd * ev.intervals.p10));
     const p90 = Math.max(1, Math.round(r.implied_value_usd * ev.intervals.p90));
-    const slice = sliceOf(r);
+    const drop = dropOf(r);
     const opp = oppOf(r);
     const breakEven = (() => {
       const per = (state.share / 100) * r.implied_value_usd / Math.max(1, r.tvl_usd);
@@ -544,7 +544,7 @@
     const econ =
       '<div class="big ' + (v === 'farm' ? 'up' : v === 'thin' ? 'warn' : 'down') + '">' + v.toUpperCase() + '<small> net ' + signed(net) + ' at ' + exact(state.ticket) + ' and a ' + state.share + '% drop share</small></div>' +
       '<table class="mini"><tbody>' +
-      '<tr><td>drop = ' + state.share + '% \u00d7 launch value \u00d7 ticket / TVL</td><td class="n">' + exact(slice) + '</td></tr>' +
+      '<tr><td>drop = ' + state.share + '% \u00d7 launch value \u00d7 ticket / TVL</td><td class="n">' + exact(drop) + '</td></tr>' +
       '<tr><td>gas for the plan</td><td class="n">' + exact(r.plan.gas_usd) + '</td></tr>' +
       '<tr class="sum"><td>net of fees</td><td class="n ' + (net > 0 ? 'up' : 'down') + '">' + signed(net) + '</td></tr>' +
       '<tr><td>T-bill benchmark, ' + model.tbill_pct + '% \u00d7 ' + r.plan.hold_days + '/365, not deducted</td><td class="n">' + exact(opp) + '</td></tr>' +
