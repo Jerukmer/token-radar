@@ -54,8 +54,9 @@ verdict: farm when net > bench, thin when net > 0, skip otherwise
 
 The board's ticket chips ($1K/$5K/$25K) and drop-share chips (3.5%/7%/14%) move every net, every
 verdict and every export. The T-bill is the bar, not a deduction: a plan can cover gas and still
-lose to a year of T-bills. The detail page adds the break-even ticket, a 3×3 sensitivity grid and
-the nine-step plan priced step by step. At the default $5,000 and 3.5%, 151 of 197 clear the
+lose to a year of T-bills. The detail page adds the break-even ticket, a 3×3 sensitivity grid, a
+one-input-at-a-time sensitivity line for the value itself (TVL +30%, growth +20 pts, one more year)
+and the nine-step plan priced step by step. At the default $5,000 and 3.5%, 151 of 197 clear the
 T-bill; at $25,000 and 14%, all 197 do. A plan that cannot cover gas at any ticket is marked skip.
 
 ## The page checks itself

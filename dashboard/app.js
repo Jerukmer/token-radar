@@ -538,11 +538,11 @@
       '<tr><td class="n">7</td><td>printed band, P10\u2013P90 (held out: ' + Math.round(bandCover('inside P10\u2013P90') * 100) + '% inside)</td><td class="n">' + money(p10) + '\u2013' + money(p90) + '</td></tr>' +
       '<tr><td class="n">8</td><td>token odds, ' + age(r.age_days) + ' with no token, Weibull \u03bb ' + od.weibull_lambda + ' k ' + od.weibull_k + '</td><td class="n">' + (r.odds * 100).toFixed(1) + '%</td></tr>' +
       '<tr class="sum"><td></td><td>expected value = launch value \u00d7 token odds</td><td class="n">' + exact(r.expected_value_usd) + '</td></tr>' +
+      '<tr><td class="n">\u2192</td><td colspan="2">sensitivity, one input at a time: TVL +30% \u00d7' + r.tvl_up.toFixed(2) + ', growth +20 pts \u00d7' + r.growth_up.toFixed(2) + ', one more year \u00d7' + r.age_up.toFixed(2) + '</td></tr>' +
       '<tr><td class="n">\u2713</td><td>recomputed in this browser; board.json rank ' + r.rank + ' holds the same figure</td><td class="n ok">match</td></tr>' +
       '</tbody></table>';
-    const reason = v === 'farm' ? 'clears the T-bill benchmark' : v === 'thin' ? 'covers fees, not the T-bill' : 'fees eat the drop';
     const econ =
-      '<div class="big ' + (v === 'farm' ? 'up' : v === 'thin' ? 'warn' : 'down') + '">' + v.toUpperCase() + '<small> net ' + signed(net) + ' at ' + exact(state.ticket) + ' and a ' + state.share + '% drop share \u00b7 ' + reason + '</small></div>' +
+      '<div class="big ' + (v === 'farm' ? 'up' : v === 'thin' ? 'warn' : 'down') + '">' + v.toUpperCase() + '<small> net ' + signed(net) + ' at ' + exact(state.ticket) + ' and a ' + state.share + '% drop share</small></div>' +
       '<table class="mini"><tbody>' +
       '<tr><td>drop = ' + state.share + '% \u00d7 launch value \u00d7 ticket / TVL</td><td class="n">' + exact(slice) + '</td></tr>' +
       '<tr><td>gas for the plan</td><td class="n">' + exact(r.plan.gas_usd) + '</td></tr>' +
@@ -562,8 +562,8 @@
       '<div class="detail-hero">' +
       '<div class="card"><h2>How the figure is made</h2>' + deriv + '</div>' +
       '<div class="card"><h2>Farm economics \u00b7 ' + exact(state.ticket) + ' ticket \u00b7 ' + state.share + '% drop share</h2>' + econ + '</div></div>' +
-      '<article class="card"><h2>Nearest priced peers \u00b7 the fit against what the market pays</h2><table class="mini"><thead><tr><th>Peer</th><th class="n">TVL</th><th class="n">Market cap</th><th class="n">The fit said</th><th class="n">It trades</th></tr></thead><tbody>' + comp + '</tbody></table><p class="note">The fit said is the model\u2019s multiple for the peer\u2019s TVL and this category; it trades is the peer\u2019s own market cap over its TVL. The gap is why the printed band is wide.</p></article>' +
-      '<article class="card"><h2>Farm plan \u00b7 ' + r.farm_steps.length + ' steps \u00b7 ' + exact(r.plan.cash_usd) + ' cash \u00b7 ' + r.plan.hours.toFixed(2) + ' hours \u00b7 net ' + signed(net) + '</h2><table class="mini plan-table"><thead><tr><th class="n">#</th><th>Step</th><th>Cost</th><th>Time</th></tr></thead><tbody>' + steps + '</tbody></table><p class="note">Budget: ticket ' + exact(state.ticket) + ' + gas ' + exact(r.plan.gas_usd) + ' = ' + exact(r.plan.cash_usd) + ' cash; the drop and the T-bill benchmark decide the verdict, not the size of the position alone.</p></article>';
+      '<article class="card"><h2>Nearest priced peers \u00b7 the fit against what the market pays</h2><table class="mini"><thead><tr><th>Peer</th><th class="n">TVL</th><th class="n">Market cap</th><th class="n">The fit said</th><th class="n">It trades</th></tr></thead><tbody>' + comp + '</tbody></table><p class="note">The fit said is the model\u2019s multiple at the peer\u2019s TVL in its category; it trades is its market cap over TVL. The gap is why the band is wide.</p></article>' +
+      '<article class="card"><h2>Farm plan \u00b7 ' + r.farm_steps.length + ' steps \u00b7 ' + exact(r.plan.cash_usd) + ' cash \u00b7 ' + r.plan.hours.toFixed(2) + ' hours \u00b7 net ' + signed(net) + '</h2><table class="mini plan-table"><thead><tr><th class="n">#</th><th>Step</th><th>Cost</th><th>Time</th></tr></thead><tbody>' + steps + '</tbody></table><p class="note">Budget: ticket ' + exact(state.ticket) + ' + gas ' + exact(r.plan.gas_usd) + ' = ' + exact(r.plan.cash_usd) + ' cash; the drop against the T-bill decides the verdict, not position size alone.</p></article>';
   }
 
   $('fit-line').innerHTML =
@@ -574,7 +574,7 @@
         '<tr><td><b>' + esc(s.name) + '</b><div class="muted" style="font-size:10.5px">' + esc(s.detail) + '</div></td><td class="n">' + xf(s.leave_out_x) + '</td><td class="n">' + xf(s.walk_forward_x) + '</td><td class="n">' + (s.sign_holds === null ? '\u2014' : Math.round(s.sign_holds * 100) + '%') + '</td><td class="n">' + badge(s.verdict) + '</td></tr>',
     )
     .join('');
-  $('spec-note').textContent = 'A miss is the median absolute error: \u00d72.89 means the typical held-out protocol would be off by a factor of 2.89. A term joins the fitted multiple only when it lowers both columns and its sign survives 80% of 60 bootstrap refits: ' + ev.terms_kept + ' of ' + ev.terms_tested + ' did. Growth and age are not fitted: they multiply the value as stated steps 4\u20135, and chain count is not used.';
+  $('spec-note').textContent = 'A miss is the median absolute error: \u00d72.89 means a typical held-out protocol is off by that factor. A term joins the fitted multiple only when it lowers both columns and its sign survives 80% of 60 bootstrap refits: ' + ev.terms_kept + ' of ' + ev.terms_tested + ' did. Growth and age are not fitted: they multiply the value as stated steps 4\u20135, and chain count is not used.';
 
   $('range-table').querySelector('tbody').innerHTML = ev.range_bands
     .map((b) => '<tr><td>' + esc(b.band) + '</td><td class="n">' + Math.round(b.leave_out * 100) + '%</td><td class="n">' + Math.round(b.walk_forward * 100) + '%</td></tr>')
@@ -584,7 +584,7 @@
   $('cohort-table').querySelector('tbody').innerHTML = od.cohorts
     .map((c) => '<tr><td>' + esc(c.label) + '</td><td class="n">' + c.n + '</td><td class="n">' + Math.round(c.share * 100) + '%</td></tr>')
     .join('');
-  $('odds-note').textContent = 'The share of protocols in each age band whose record already carries a token. The curve is fitted to those shares, then read forward for the next ' + D.horizon_months + ' months.';
+  $('odds-note').textContent = 'The share of protocols in each age band whose record already carries a token. The curve is fitted to those shares and read forward ' + D.horizon_months + ' months.';
 
   $('lam').textContent = od.weibull_lambda;
   $('kay').textContent = od.weibull_k;
@@ -594,7 +594,7 @@
   $('odds-spec-note').textContent = 'A lower Brier score is better. The age curve beats the base rate; of the four terms added after it, none lowers the held-out score by the 0.002 the ladder asks, so ' + od.terms_kept + ' of ' + od.terms_tested + ' added terms stay.';
 
   $('terms-line').innerHTML =
-    '<b>' + ev.terms_kept + ' / ' + ev.terms_tested + '</b> value terms survive both splits and the sign test \u00b7 <b>' + od.terms_kept + ' / ' + od.terms_tested + '</b> odds terms beat the age curve \u00b7 the ladder, not an opinion, decides what the board uses.';
+    '<b>' + ev.terms_kept + ' / ' + ev.terms_tested + '</b> value terms survive both splits and the sign test \u00b7 <b>' + od.terms_kept + ' / ' + od.terms_tested + '</b> odds terms beat the age curve.';
 
   $('compact').addEventListener('click', () => {
     document.body.classList.toggle('compact');

@@ -194,6 +194,9 @@ export interface BoardRow {
     growth_multiplier: number;
     maturity_multiplier: number;
     age_days: number | null;
+    tvl_up: number;
+    growth_up: number;
+    age_up: number;
   };
   comparables: Array<{ slug: string; name: string; tvl_usd: number; mcap_usd: number; ratio: number }>;
   farm_steps: string[];
@@ -224,6 +227,9 @@ export interface RadarRow {
   live_in_category: number;
   growth_multiplier: number;
   maturity_multiplier: number;
+  tvl_up: number;
+  growth_up: number;
+  age_up: number;
   comparables: BoardRow['comparables'];
   farm_steps: string[];
   action_label: string;
@@ -935,10 +941,22 @@ export function buildBoard(snapshot: Snapshot, constants: ModelConstants = MODEL
     const maturityMult =
       constants.maturity_floor + (clamp(age ?? 365, 0, constants.maturity_days) / constants.maturity_days) * (1 - constants.maturity_floor);
     const implied = Math.max(1, Math.round(p.tvl_usd * multiple * growthMult * maturityMult));
+    // What the same equation says with one input moved, as a multiple of today's figure: the page
+    // prints these beside the derivation, so the response to TVL, growth and age is visible, not claimed.
+    const valueAt = (tvl: number, growth: number, days: number) => {
+      const m = clamp(Math.exp(fit.intercept + fit.slope * (Math.log10(tvl) - 9) + (categoryEffect.get(p.category ?? 'Uncategorised') ?? 0)), constants.multiple_floor, constants.multiple_cap);
+      const g = clamp(growth, constants.growth_floor, constants.growth_cap);
+      const mat = constants.maturity_floor + (clamp(days, 0, constants.maturity_days) / constants.maturity_days) * (1 - constants.maturity_floor);
+      return tvl * m * (1 + (g / 100) * constants.growth_weight) * mat;
+    };
+    const base = valueAt(p.tvl_usd, growthPct, age ?? 365);
+    const tvlUp = valueAt(p.tvl_usd * 1.3, growthPct, age ?? 365) / base;
+    const growthUp = valueAt(p.tvl_usd, growthPct + 20, age ?? 365) / base;
+    const ageUp = valueAt(p.tvl_usd, growthPct, (age ?? 365) + 365) / base;
     const odds = launchOdds(p, snapshot.as_of, oddsModel);
     const expected = Math.max(1, Math.round(implied * odds));
     const plan = planOf(p, age, implied, constants);
-    return { p, multiple, age, growthPct, growthMult, maturityMult, implied, impliedLow: Math.max(1, Math.round(implied * evidence.intervals.p25)), impliedHigh: Math.max(1, Math.round(implied * evidence.intervals.p75)), odds, plan, live: liveOf.get(p.category ?? 'Uncategorised') ?? 0, growthMultC: Math.min(150, Math.max(-60, growthPct)) / 100 };
+    return { p, multiple, age, growthPct, growthMult, maturityMult, implied, impliedLow: Math.max(1, Math.round(implied * evidence.intervals.p25)), impliedHigh: Math.max(1, Math.round(implied * evidence.intervals.p75)), odds, plan, live: liveOf.get(p.category ?? 'Uncategorised') ?? 0, growthMultC: Math.min(150, Math.max(-60, growthPct)) / 100, tvlUp, growthUp, ageUp };
   });
   scored.sort((a, b) => b.implied - a.implied || (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0));
 
@@ -994,6 +1012,9 @@ export function buildBoard(snapshot: Snapshot, constants: ModelConstants = MODEL
         growth_multiplier: round4(s.growthMult),
         maturity_multiplier: round4(s.maturityMult),
         age_days: s.age,
+        tvl_up: round4(s.tvlUp),
+        growth_up: round4(s.growthUp),
+        age_up: round4(s.ageUp),
       },
       comparables: comparables(s.p, liveProtocols),
       farm_steps: farmSteps(s.p, s.age, s.multiple, constants.ticket_usd).map(stepText),
@@ -1043,6 +1064,9 @@ export function radarRow(row: BoardRow): RadarRow {
     live_in_category: row.model.live_in_category,
     growth_multiplier: row.model.growth_multiplier,
     maturity_multiplier: row.model.maturity_multiplier,
+    tvl_up: row.model.tvl_up,
+    growth_up: row.model.growth_up,
+    age_up: row.model.age_up,
     comparables: row.comparables,
     farm_steps: row.farm_steps,
     action_label: row.action_label,
