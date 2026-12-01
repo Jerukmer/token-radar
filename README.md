@@ -24,13 +24,14 @@ maturity      = 0.55 + min(age, 1400)/1400 · 0.45
 
 `a` and `b` are fitted once on the 117 live-token protocols with a usable market cap, then frozen.
 The category effect is a shrunk median residual, four live observations of prior: 32 categories,
-each pulled toward the market. Growth and maturity are printed claims about the record, not fitted
-terms, and cannot flip the fitted order on their own.
+each pulled toward the market. Growth and maturity are stated multipliers on that fitted multiple,
+not fitted terms: steps 4–5 of the derivation.
 
-Every term is tested on rows it never saw — three-quarter leave-out and walk-forward — and kept only
-if it lowers both misses. The page prints the full ladder: flat market multiple ×3.73, size curve
-×2.95, category effect ×2.89; growth, years listed and chain count are shown losing and the board
-does not use them.
+Every fitted term is tested on rows it never saw — three-quarter leave-out and walk-forward — and
+joins the multiple only if it lowers both misses. The page prints the full ladder: flat market
+multiple ×3.73, size curve ×2.95, category effect ×2.89; 7-day growth and years listed are shown
+losing as fitted terms, while the value still applies growth and age as stated multipliers, and
+chain count is not used.
 
 ## The odds model
 

@@ -174,7 +174,7 @@
       kpi('Held-out miss', '\u00d7' + kept.leave_out_x, 'vs \u00d7' + flat.leave_out_x + ' flat \u00b7 ' + ev.leave_out_n + ' rows never fitted', 'is-green') +
       kpi('Token odds, Brier', od.brier.toFixed(4), 'vs ' + od.base_brier.toFixed(4) + ' base \u00b7 ' + D.horizon_months + '-month', 'is-blue') +
       kpi('Worth farming', farmRows.length + ' / ' + rows.length, best ? 'best ' + esc(best.name) + ' ' + fine(perHourOf(best)) + '/h \u00b7 ' + fine(netOf(best)) + ' net at this ticket' : 'none at this ticket', farmRows.length ? 'is-green' : '') +
-      kpi('Terms survived', ev.terms_kept + ' / ' + ev.terms_tested + ' \u00b7 ' + od.terms_kept + ' / ' + od.terms_tested, 'value \u00b7 odds; the rest shown, not used', '');
+      kpi('Terms survived', ev.terms_kept + ' / ' + ev.terms_tested + ' \u00b7 ' + od.terms_kept + ' / ' + od.terms_tested, 'value \u00b7 odds; rest tested, not fitted', '');
   }
 
   function renderFormula() {
@@ -200,7 +200,7 @@
       )
       .join('');
     $('ev').innerHTML =
-      '<div class="ev-col"><h3>Value terms, added in order</h3><table class="mini"><thead><tr><th>Term</th><th class="n">Leave-out</th><th class="n">Walk-fwd</th><th class="n">Verdict</th></tr></thead><tbody>' + val + '</tbody></table></div>' +
+      '<div class="ev-col"><h3>Value terms, added in order</h3><table class="mini"><thead><tr><th>Term</th><th class="n">Leave-out</th><th class="n">Walk-fwd</th><th class="n">Fitted</th></tr></thead><tbody>' + val + '</tbody></table><p class="note">Growth and age are stated multipliers on that multiple, steps 4\u20135; chain count is not used.</p></div>' +
       '<div class="ev-col"><h3>Odds terms, added in order</h3><table class="mini"><thead><tr><th>Term</th><th class="n">Brier</th><th class="n">Verdict</th></tr></thead><tbody>' + odds + '</tbody></table><p class="note">A term stays only when its held-out score falls and its sign survives 80% of 60 bootstrap refits.</p></div>';
   }
 
@@ -574,7 +574,7 @@
         '<tr><td><b>' + esc(s.name) + '</b><div class="muted" style="font-size:10.5px">' + esc(s.detail) + '</div></td><td class="n">' + xf(s.leave_out_x) + '</td><td class="n">' + xf(s.walk_forward_x) + '</td><td class="n">' + (s.sign_holds === null ? '\u2014' : Math.round(s.sign_holds * 100) + '%') + '</td><td class="n">' + badge(s.verdict) + '</td></tr>',
     )
     .join('');
-  $('spec-note').textContent = 'A miss is the median absolute error: \u00d72.89 means the typical held-out protocol would be off by a factor of 2.89. A term stays only when it lowers both columns and its sign survives 80% of 60 bootstrap refits: ' + ev.terms_kept + ' of ' + ev.terms_tested + ' added terms did. Growth, years listed and chain count are shown losing, and the board does not use them.';
+  $('spec-note').textContent = 'A miss is the median absolute error: \u00d72.89 means the typical held-out protocol would be off by a factor of 2.89. A term joins the fitted multiple only when it lowers both columns and its sign survives 80% of 60 bootstrap refits: ' + ev.terms_kept + ' of ' + ev.terms_tested + ' did. Growth and age are not fitted: they multiply the value as stated steps 4\u20135, and chain count is not used.';
 
   $('range-table').querySelector('tbody').innerHTML = ev.range_bands
     .map((b) => '<tr><td>' + esc(b.band) + '</td><td class="n">' + Math.round(b.leave_out * 100) + '%</td><td class="n">' + Math.round(b.walk_forward * 100) + '%</td></tr>')
