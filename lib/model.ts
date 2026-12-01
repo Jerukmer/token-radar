@@ -181,11 +181,11 @@ export interface BoardRow {
     cash_usd: number;
     hours: number;
     hold_days: number;
-    slice_usd: number;
-    opp_usd: number;
+    drop_usd: number;
+    bench_usd: number;
     net_usd: number;
     net_per_hour_usd: number;
-    verdict: 'farm' | 'skip';
+    verdict: 'farm' | 'thin' | 'skip';
   };
   model: {
     category_multiple: number;
@@ -880,16 +880,17 @@ export function farmSteps(p: SnapshotProtocol, age: number | null, multiple: num
 }
 
 /** The plan's own cost, hours and ticket economics. A stablecoin deposit needs no swap, so the
- *  cash cost is gas alone; the opportunity cost is the T-bill yield the same ticket would earn. */
-function planOf(p: SnapshotProtocol, age: number | null, expectedUsd: number, model: ModelConstants): BoardRow['plan'] {
+ *  cash cost is gas alone. The drop is the pool's share of the launch value split by deposit:
+ *  the ticket's share of TVL. The T-bill is the benchmark the net has to clear, not a cost. */
+function planOf(p: SnapshotProtocol, age: number | null, impliedUsd: number, model: ModelConstants): BoardRow['plan'] {
   const ticket = model.ticket_usd;
   const hold = holdDaysFor(age);
   const gas = gasFor(p);
   const weeks = Math.max(1, Math.round(hold / 7));
   const hours = round4(1 / 3 + (weeks * 10) / 60 + 0.25 + 0.25);
-  const slice = Math.round(((model.drop_share_pct / 100) * expectedUsd * ticket / Math.max(1, p.tvl_usd)) * 100) / 100;
-  const opp = Math.round(ticket * (model.tbill_pct / 100) * (hold / 365) * 100) / 100;
-  const net = Math.round((slice - gas - opp) * 100) / 100;
+  const drop = Math.round(((model.drop_share_pct / 100) * impliedUsd * ticket / Math.max(1, p.tvl_usd)) * 100) / 100;
+  const bench = Math.round(ticket * (model.tbill_pct / 100) * (hold / 365) * 100) / 100;
+  const net = Math.round((drop - gas) * 100) / 100;
   return {
     ticket_usd: ticket,
     gas_usd: gas,
@@ -898,11 +899,11 @@ function planOf(p: SnapshotProtocol, age: number | null, expectedUsd: number, mo
     cash_usd: Math.round((ticket + gas) * 100) / 100,
     hours,
     hold_days: hold,
-    slice_usd: slice,
-    opp_usd: opp,
+    drop_usd: drop,
+    bench_usd: bench,
     net_usd: net,
     net_per_hour_usd: Math.round((net / Math.max(0.05, hours)) * 100) / 100,
-    verdict: net > 0 ? 'farm' : 'skip',
+    verdict: net > bench ? 'farm' : net > 0 ? 'thin' : 'skip',
   };
 }
 
@@ -936,7 +937,7 @@ export function buildBoard(snapshot: Snapshot, constants: ModelConstants = MODEL
     const implied = Math.max(1, Math.round(p.tvl_usd * multiple * growthMult * maturityMult));
     const odds = launchOdds(p, snapshot.as_of, oddsModel);
     const expected = Math.max(1, Math.round(implied * odds));
-    const plan = planOf(p, age, expected, constants);
+    const plan = planOf(p, age, implied, constants);
     return { p, multiple, age, growthPct, growthMult, maturityMult, implied, impliedLow: Math.max(1, Math.round(implied * evidence.intervals.p25)), impliedHigh: Math.max(1, Math.round(implied * evidence.intervals.p75)), odds, plan, live: liveOf.get(p.category ?? 'Uncategorised') ?? 0, growthMultC: Math.min(150, Math.max(-60, growthPct)) / 100 };
   });
   scored.sort((a, b) => b.implied - a.implied || (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0));

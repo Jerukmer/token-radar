@@ -136,21 +136,21 @@
   const state = { q: '', cat: '', chain: '', sort: 'rank', dir: 1, tier: 'all', verdict: 'any', ticket: model.ticket_usd ?? 5000, share: model.drop_share_pct ?? 3.5 };
   const pinned = new Set();
   function sliceOf(r) {
-    return ((state.share / 100) * r.expected_value_usd * state.ticket) / Math.max(1, r.tvl_usd);
+    return ((state.share / 100) * r.implied_value_usd * state.ticket) / Math.max(1, r.tvl_usd);
   }
   function oppOf(r) {
     return state.ticket * ((model.tbill_pct ?? 4.6) / 100) * (r.plan.hold_days / 365);
   }
   function netOf(r) {
-    return sliceOf(r) - r.plan.gas_usd - r.plan.fee_usd - oppOf(r);
+    return sliceOf(r) - r.plan.gas_usd - r.plan.fee_usd;
   }
   function perHourOf(r) {
     return netOf(r) / Math.max(0.05, r.plan.hours);
   }
   function verdictOf(r) {
     const net = netOf(r);
-    if (net > 0) return 'farm';
-    return sliceOf(r) >= r.plan.gas_usd ? 'thin' : 'skip';
+    if (net > oppOf(r)) return 'farm';
+    return net > 0 ? 'thin' : 'skip';
   }
   function isFarm(r) {
     return verdictOf(r) === 'farm';
@@ -182,8 +182,8 @@
       '<b>implied</b> = TVL \u00d7 exp(' + fit.intercept + ' + ' + fit.slope + '\u00b7(log10 TVL \u2212 9) + category) \u00d7 growth \u00d7 maturity' +
       ' \u00b7 <b>odds</b> = Weibull(age; \u03bb ' + od.weibull_lambda + ', k ' + od.weibull_k + ')' +
       ' \u00b7 <b>expected</b> = implied \u00d7 odds' +
-      ' \u00b7 <b>slice</b> = ' + state.share + '% \u00d7 expected \u00d7 ' + exact(state.ticket) + ' / TVL' +
-      ' \u00b7 <b>net</b> = slice \u2212 gas \u2212 T-bill ' + model.tbill_pct + '%';
+      ' \u00b7 <b>drop</b> = ' + state.share + '% \u00d7 implied \u00d7 ' + exact(state.ticket) + ' / TVL' +
+      ' \u00b7 <b>net</b> = drop \u2212 gas \u00b7 T-bill ' + model.tbill_pct + '% is the bar';
   }
 
   function renderEvidence() {
@@ -236,9 +236,8 @@
     const r = rows[i];
     if (impliedFor(r) === r.implied_value_usd) reproduced++;
     const baseNet =
-      ((model.drop_share_pct / 100) * r.expected_value_usd * model.ticket_usd) / Math.max(1, r.tvl_usd) -
-      r.plan.gas_usd - r.plan.fee_usd -
-      model.ticket_usd * (model.tbill_pct / 100) * (r.plan.hold_days / 365);
+      ((model.drop_share_pct / 100) * r.implied_value_usd * model.ticket_usd) / Math.max(1, r.tvl_usd) -
+      r.plan.gas_usd - r.plan.fee_usd;
     if (Math.abs(baseNet - r.plan.net_usd) < 0.02) econOk++;
     if (r.rank !== i + 1) ranksOk = false;
     if (r.rank_low > r.rank || r.rank_high < r.rank) intervalsOk = false;
@@ -352,13 +351,13 @@
           '<td class="c-num value">' + money(r.implied_value_usd) + '<span class="exp">E ' + money(r.expected_value_usd) + '</span></td>' +
           '<td class="c-num range">' + money(r.implied_low_usd) + '\u2013' + money(r.implied_high_usd) + '</td>' +
           '<td class="c-num"><span class="v ' + v + '">' + v + '</span></td>' +
-          '<td class="c-num plan"><b class="' + (v === 'farm' ? 'up' : 'down') + '">' + fine(net) + '</b><span>' + fine(ph) + '/h \u00b7 ' + esc(r.action_label) + ' \u00b7 ' + r.plan.hours + ' h \u00b7 ' + r.plan.hold_days + ' d</span></td>' +
+          '<td class="c-num plan"><b class="' + (net > 0 ? 'up' : 'down') + '">' + fine(net) + '</b><span>' + fine(ph) + '/h \u00b7 ' + esc(r.action_label) + ' \u00b7 ' + r.plan.hours + ' h \u00b7 ' + r.plan.hold_days + ' d</span></td>' +
           '</tr>'
         );
       })
       .join('');
     $('board-foot').textContent =
-      list.length + ' of ' + rows.length + ' rows \u00b7 ' + money(list.reduce((a, r) => a + r.implied_value_usd, 0)) + ' of ' + money(D.total_implied_usd) + ' launch value \u00b7 net at a ' + exact(state.ticket) + ' ticket and a ' + state.share + '% drop share, after gas and the T-bill forgone \u00b7 click a row for its derivation and plan';
+      list.length + ' of ' + rows.length + ' rows \u00b7 ' + money(list.reduce((a, r) => a + r.implied_value_usd, 0)) + ' of ' + money(D.total_implied_usd) + ' launch value \u00b7 net at a ' + exact(state.ticket) + ' ticket and a ' + state.share + '% drop share, after gas; the T-bill is the bar it clears \u00b7 click a row for its derivation and plan';
   }
 
   function rerender() {
@@ -412,11 +411,11 @@
     document.querySelectorAll('#tickets button').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.ticket) === state.ticket));
     document.querySelectorAll('#shares button').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.share) === state.share));
     $('econ-note').textContent =
-      'slice = ' + state.share + '% \u00d7 expected value \u00d7 ' + exact(state.ticket) + ' / TVL; net = slice \u2212 gas \u2212 T-bill ' + model.tbill_pct + '% forgone. Stated assumptions, not promises.';
+      'drop = ' + state.share + '% \u00d7 launch value \u00d7 ' + exact(state.ticket) + ' / TVL; net = drop \u2212 gas; the T-bill at ' + model.tbill_pct + '% is the bar it clears. Stated assumptions, not promises.';
     const farmN = rows.filter(isFarm).length;
     const thinN = rows.filter((r) => verdictOf(r) === 'thin').length;
     $('econ-model-note').textContent =
-      'At the ' + exact(state.ticket) + ' ticket and ' + state.share + '% drop share, ' + farmN + ' rows farm and ' + thinN + ' more cover gas but not the T-bill. The board chips move that count and every net on the page.';
+      'At the ' + exact(state.ticket) + ' ticket and ' + state.share + '% drop share, ' + farmN + ' rows clear the T-bill and ' + thinN + ' more cover gas but not it. The board chips move that count and every net on the page.';
     renderFormula();
   }
   $('tickets').addEventListener('click', (e) => {
@@ -457,7 +456,7 @@
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
   $('csv').addEventListener('click', () => {
-    const head = ['rank', 'rank_low', 'rank_high', 'slug', 'name', 'category', 'chains', 'tvl_usd', 'change_7d', 'age_days', 'token_odds', 'implied_usd', 'implied_low_usd', 'implied_high_usd', 'expected_value_usd', 'ticket_usd', 'drop_share_pct', 'slice_usd', 'gas_usd', 'opp_usd', 'net_usd', 'net_per_hour_usd', 'verdict', 'plan_hours', 'hold_days'];
+    const head = ['rank', 'rank_low', 'rank_high', 'slug', 'name', 'category', 'chains', 'tvl_usd', 'change_7d', 'age_days', 'token_odds', 'implied_usd', 'implied_low_usd', 'implied_high_usd', 'expected_value_usd', 'ticket_usd', 'drop_share_pct', 'drop_usd', 'gas_usd', 'bench_usd', 'net_usd', 'net_per_hour_usd', 'verdict', 'plan_hours', 'hold_days'];
     const lines = [head.join(',')];
     for (const r of filtered()) {
       lines.push([r.rank, r.rank_low, r.rank_high, r.slug, r.name, r.category ?? '', r.chains.join('|'), r.tvl_usd, r.change_7d ?? '', r.age_days ?? '', r.odds, r.implied_value_usd, r.implied_low_usd, r.implied_high_usd, r.expected_value_usd, state.ticket, state.share, sliceOf(r).toFixed(2), r.plan.gas_usd, oppOf(r).toFixed(2), netOf(r).toFixed(2), perHourOf(r).toFixed(2), verdictOf(r), r.plan.hours, r.plan.hold_days].map(csvCell).join(','));
@@ -469,7 +468,7 @@
       rank: r.rank, rank_low: r.rank_low, rank_high: r.rank_high, slug: r.slug, name: r.name, category: r.category,
       tvl_usd: r.tvl_usd, implied_value_usd: r.implied_value_usd, token_odds: r.odds, expected_value_usd: r.expected_value_usd,
       plan: r.plan, ticket_usd: state.ticket, drop_share_pct: state.share,
-      slice_usd: Math.round(sliceOf(r) * 100) / 100, opp_usd: Math.round(oppOf(r) * 100) / 100,
+      drop_usd: Math.round(sliceOf(r) * 100) / 100, bench_usd: Math.round(oppOf(r) * 100) / 100,
       net_usd: Math.round(netOf(r) * 100) / 100, net_per_hour_usd: Math.round(perHourOf(r) * 100) / 100,
       verdict: verdictOf(r),
     }));
@@ -501,19 +500,13 @@
     const slice = sliceOf(r);
     const opp = oppOf(r);
     const breakEven = (() => {
-      const per = (state.share / 100) * r.expected_value_usd / Math.max(1, r.tvl_usd) - ((model.tbill_pct ?? 4.6) / 100) * (r.plan.hold_days / 365);
+      const per = (state.share / 100) * r.implied_value_usd / Math.max(1, r.tvl_usd);
       return per <= 0 ? null : r.plan.gas_usd / per;
     })();
-    const need = (() => {
-      const fixed = r.plan.gas_usd + r.plan.fee_usd + opp;
-      return {
-        odds: (fixed * r.tvl_usd) / Math.max(1, (state.share / 100) * r.implied_value_usd * state.ticket),
-        share: (fixed * r.tvl_usd) / Math.max(1, r.odds * r.implied_value_usd * state.ticket),
-      };
-    })();
+    const shareForBench = ((r.plan.gas_usd + opp) * r.tvl_usd) / Math.max(1, r.implied_value_usd * state.ticket) * 100;
     const sens = (share, ticket) => {
-      const s = (share / 100) * r.expected_value_usd * ticket / Math.max(1, r.tvl_usd);
-      return s - r.plan.gas_usd - ticket * ((model.tbill_pct ?? 4.6) / 100) * (r.plan.hold_days / 365);
+      const s = (share / 100) * r.implied_value_usd * ticket / Math.max(1, r.tvl_usd);
+      return s - r.plan.gas_usd;
     };
     const sensCell = (share, ticket) => {
       const v = sens(share, ticket);
@@ -547,17 +540,18 @@
       '<tr class="sum"><td></td><td>expected value = launch value \u00d7 token odds</td><td class="n">' + exact(r.expected_value_usd) + '</td></tr>' +
       '<tr><td class="n">\u2713</td><td>recomputed in this browser; board.json rank ' + r.rank + ' holds the same figure</td><td class="n ok">match</td></tr>' +
       '</tbody></table>';
+    const reason = v === 'farm' ? 'clears the T-bill benchmark' : v === 'thin' ? 'covers fees, not the T-bill' : 'fees eat the drop';
     const econ =
-      '<div class="big ' + (v === 'farm' ? 'up' : v === 'thin' ? 'warn' : 'down') + '">' + v.toUpperCase() + '<small> net ' + signed(net) + ' at ' + exact(state.ticket) + ' and a ' + state.share + '% drop share</small></div>' +
+      '<div class="big ' + (v === 'farm' ? 'up' : v === 'thin' ? 'warn' : 'down') + '">' + v.toUpperCase() + '<small> net ' + signed(net) + ' at ' + exact(state.ticket) + ' and a ' + state.share + '% drop share \u00b7 ' + reason + '</small></div>' +
       '<table class="mini"><tbody>' +
-      '<tr><td>slice = ' + state.share + '% \u00d7 expected value \u00d7 ticket / TVL</td><td class="n">' + exact(slice) + '</td></tr>' +
+      '<tr><td>drop = ' + state.share + '% \u00d7 launch value \u00d7 ticket / TVL</td><td class="n">' + exact(slice) + '</td></tr>' +
       '<tr><td>gas for the plan</td><td class="n">' + exact(r.plan.gas_usd) + '</td></tr>' +
-      '<tr><td>T-bill forgone, ' + model.tbill_pct + '% \u00d7 ' + r.plan.hold_days + '/365</td><td class="n">' + exact(opp) + '</td></tr>' +
-      '<tr class="sum"><td>net after gas and the T-bill</td><td class="n ' + (farm ? 'up' : 'down') + '">' + signed(net) + '</td></tr>' +
+      '<tr class="sum"><td>net of fees</td><td class="n ' + (net > 0 ? 'up' : 'down') + '">' + signed(net) + '</td></tr>' +
+      '<tr><td>T-bill benchmark, ' + model.tbill_pct + '% \u00d7 ' + r.plan.hold_days + '/365, not deducted</td><td class="n">' + exact(opp) + '</td></tr>' +
       '<tr><td>hands-on, ' + r.farm_steps.length + ' steps over ' + r.plan.hold_days + ' days</td><td class="n">' + r.plan.hours.toFixed(2) + ' h</td></tr>' +
-      '<tr class="sum"><td>net per hour</td><td class="n ' + (farm ? 'up' : 'down') + '">' + signed(perHourOf(r)) + '/h</td></tr>' +
+      '<tr class="sum"><td>net per hour</td><td class="n ' + (net > 0 ? 'up' : 'down') + '">' + signed(perHourOf(r)) + '/h</td></tr>' +
       '</tbody></table>' +
-      '<p class="note">' + (breakEven === null ? 'At this drop share the slice never covers the T-bill, whatever the ticket: the plan is not worth the capital.' : 'Break-even at this ticket: ' + (need.odds > 1 ? 'over 100% odds' : Math.round(need.odds * 100) + '% odds') + ' or ' + (need.share * 100).toFixed(1) + '% share; peers say ' + Math.round(r.odds * 100) + '% and the board assumes ' + state.share + '%. Clears zero from a ' + exact(breakEven) + ' ticket at this share.') + '</p>' +
+      '<p class="note">' + (v === 'farm' ? 'The drop clears fees and the T-bill benchmark.' : v === 'thin' ? 'The drop clears fees, not the T-bill; a launch pays, a year of T-bills pays more.' : 'At this ticket the drop does not cover fees; raise the ticket or the drop share.') + ' Break-even ticket ' + exact(breakEven) + '; ' + (shareForBench > 100 ? 'over 100%' : shareForBench.toFixed(1) + '%') + ' drop share clears the benchmark at this ticket. Peers say ' + Math.round(r.odds * 100) + '% odds; the board assumes ' + state.share + '%.</p>' +
       '<table class="mini sens"><thead><tr><th>Drop share</th><th class="n">$1K</th><th class="n">$5K</th><th class="n">$25K</th></tr></thead><tbody>' +
       '<tr><td>3.5%</td>' + sensCell(3.5, 1000) + sensCell(3.5, 5000) + sensCell(3.5, 25000) + '</tr>' +
       '<tr><td>7.0%</td>' + sensCell(7, 1000) + sensCell(7, 5000) + sensCell(7, 25000) + '</tr>' +
@@ -569,7 +563,7 @@
       '<div class="card"><h2>How the figure is made</h2>' + deriv + '</div>' +
       '<div class="card"><h2>Farm economics \u00b7 ' + exact(state.ticket) + ' ticket \u00b7 ' + state.share + '% drop share</h2>' + econ + '</div></div>' +
       '<article class="card"><h2>Nearest priced peers \u00b7 the fit against what the market pays</h2><table class="mini"><thead><tr><th>Peer</th><th class="n">TVL</th><th class="n">Market cap</th><th class="n">The fit said</th><th class="n">It trades</th></tr></thead><tbody>' + comp + '</tbody></table><p class="note">The fit said is the model\u2019s multiple for the peer\u2019s TVL and this category; it trades is the peer\u2019s own market cap over its TVL. The gap is why the printed band is wide.</p></article>' +
-      '<article class="card"><h2>Farm plan \u00b7 ' + r.farm_steps.length + ' steps \u00b7 ' + exact(r.plan.cash_usd) + ' cash \u00b7 ' + r.plan.hours.toFixed(2) + ' hours \u00b7 net ' + signed(net) + '</h2><table class="mini plan-table"><thead><tr><th class="n">#</th><th>Step</th><th>Cost</th><th>Time</th></tr></thead><tbody>' + steps + '</tbody></table><p class="note">Budget: ticket ' + exact(state.ticket) + ' + gas ' + exact(r.plan.gas_usd) + ' = ' + exact(r.plan.cash_usd) + ' cash; the slice and the T-bill are what decide the verdict, not the size of the position alone.</p></article>';
+      '<article class="card"><h2>Farm plan \u00b7 ' + r.farm_steps.length + ' steps \u00b7 ' + exact(r.plan.cash_usd) + ' cash \u00b7 ' + r.plan.hours.toFixed(2) + ' hours \u00b7 net ' + signed(net) + '</h2><table class="mini plan-table"><thead><tr><th class="n">#</th><th>Step</th><th>Cost</th><th>Time</th></tr></thead><tbody>' + steps + '</tbody></table><p class="note">Budget: ticket ' + exact(state.ticket) + ' + gas ' + exact(r.plan.gas_usd) + ' = ' + exact(r.plan.cash_usd) + ' cash; the drop and the T-bill benchmark decide the verdict, not the size of the position alone.</p></article>';
   }
 
   $('fit-line').innerHTML =

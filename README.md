@@ -44,16 +44,18 @@ rate's 0.2497 out of sample.
 Each row carries a verdict, not just a rank.
 
 ```
-slice = drop share × expected value × ticket / TVL
-net   = slice − gas − T-bill (4.6% × ticket × days / 365)
+drop  = drop share × launch value × ticket / TVL
+net   = drop − gas
+bench = T-bill (4.6% × ticket × days / 365)
 net/h = net / hands-on hours
-verdict: farm when net > 0, skip otherwise
+verdict: farm when net > bench, thin when net > 0, skip otherwise
 ```
 
 The board's ticket chips ($1K/$5K/$25K) and drop-share chips (3.5%/7%/14%) move every net, every
-verdict and every export. The detail page adds the break-even ticket, a 3×3 sensitivity grid and the
-nine-step plan priced step by step. At the default $5,000 and 3.5%, 17 of 197 rows clear zero; at
-$25,000 and 14%, 167 do. A plan that cannot clear the T-bill at any ticket says so.
+verdict and every export. The T-bill is the bar, not a deduction: a plan can cover gas and still
+lose to a year of T-bills. The detail page adds the break-even ticket, a 3×3 sensitivity grid and
+the nine-step plan priced step by step. At the default $5,000 and 3.5%, 151 of 197 clear the
+T-bill; at $25,000 and 14%, all 197 do. A plan that cannot cover gas at any ticket is marked skip.
 
 ## The page checks itself
 
