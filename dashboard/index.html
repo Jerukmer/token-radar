@@ -65,13 +65,18 @@
         <button type="button" data-share="7">7%</button>
         <button type="button" data-share="14">14%</button>
       </div>
+      <span class="econ-label">T-bill</span>
+      <div class="segs mini-segs" id="tbills" role="group" aria-label="T-bill rate">
+        <button type="button" data-tbill="0">0%</button>
+        <button type="button" data-tbill="4.6" class="is-on">4.6%</button>
+        <button type="button" data-tbill="8">8%</button>
+      </div>
       <button type="button" class="reset" id="econ-reset">Reset</button>
       <p class="assume" id="econ-note"></p>
       <div class="exports"><button type="button" id="csv">Export CSV</button><button type="button" id="json">Export JSON</button></div>
     </div>
 
     <div class="tools">
-      <button type="button" id="compare-open">Compare two</button>
       <button type="button" id="compact">Compact</button>
       <button type="button" id="palette-open">Ctrl K</button>
       <span class="tools-note">sort by any header · star a row to pin it · click a row for its plan</span>
@@ -90,7 +95,9 @@
             <th class="c-num" data-sort="ev" scope="col">If it launches</th>
             <th class="c-num" data-sort="implied" scope="col">P25–P75</th>
             <th class="c-num" scope="col">Verdict</th>
-            <th class="c-num" data-sort="net" scope="col">Net · plan</th>
+            <th class="c-num" data-sort="netusd" scope="col">Net of fees</th>
+            <th class="c-num" data-sort="net" scope="col">Net / hour</th>
+            <th class="c-plan" scope="col">Farm plan</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -159,18 +166,8 @@ odds(12m) = (F(t+12m) − F(t)) / (1 − F(t))</code></pre>
     </article>
   </section>
 
-  <dialog id="compare" class="cmp">
-    <form method="dialog"><button class="cmp-x" aria-label="Close">×</button></form>
-    <h2>Compare two protocols</h2>
-    <div class="cmp-pick">
-      <label>First<select id="cmp-a"></select></label>
-      <label>Second<select id="cmp-b"></select></label>
-    </div>
-    <div id="cmp-body"></div>
-  </dialog>
-
   <div id="palette" class="palette" hidden>
-    <input id="palette-q" type="search" placeholder="Command: board, model, farm, thin, reset, csv, json, compare" autocomplete="off" spellcheck="false">
+    <input id="palette-q" type="search" placeholder="Command: board, model, farm, thin, reset, csv, json" autocomplete="off" spellcheck="false">
     <div id="palette-list"></div>
   </div>
 </main>
