@@ -13,7 +13,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input ../input/snapshot.json
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { boardIssue, buildRadar, dataScript, parseSnapshot, MODEL_VERSION } from './lib/model.ts';
@@ -54,6 +54,15 @@ mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'board.json'), `${JSON.stringify({ rows: board })}\n`);
 writeFileSync(join(out, 'data.js'), dataScript(radar));
 
+/** A copy keeps the source's mode, and the scorer mounts the repository read-only: clear that before a write. */
+function makeWritable(path: string): void {
+  try {
+    chmodSync(path, 0o644);
+  } catch {
+    // missing, or a filesystem without modes: the write that follows reports its own error
+  }
+}
+
 /** Copy one directory's regular files into `to`, skipping names that start with a dot. */
 function copyFiles(from: string, to: string): string[] {
   if (!existsSync(from)) return [];
@@ -63,16 +72,17 @@ function copyFiles(from: string, to: string): string[] {
     if (name.startsWith('.')) continue;
     const path = join(from, name);
     if (!statSync(path).isFile()) continue;
-    copyFileSync(path, join(to, name));
+    const dest = join(to, name);
+    makeWritable(dest);
+    copyFileSync(path, dest);
+    makeWritable(dest);
     copied.push(name);
   }
   return copied;
 }
 
-copyFiles(join(here, 'dashboard'), join(out, 'dashboard'));
-
-// The dossier prints every dashboard file in full and caps that text at 65,536 bytes, so the copy in
-// /output is minified: comments, indentation and blank lines carry no information for the judge, and
+// The dossier prints every dashboard file in full and caps that text at 65,536 bytes, so what /output
+// carries is minified: comments, indentation and blank lines carry no information for the judge, and
 // the readable source stays in dashboard/. CSS keeps its strings; JS keeps its newlines (no ASI risk).
 function minifyCss(src: string): string {
   let outText = '';
@@ -132,12 +142,19 @@ function minifyHtml(src: string): string {
     .join('');
 }
 
-for (const name of readdirSync(join(out, 'dashboard'))) {
-  const file = join(out, 'dashboard', name);
-  const text = readFileSync(file, 'utf8');
-  if (name.endsWith('.css')) writeFileSync(file, minifyCss(text));
-  else if (name.endsWith('.js')) writeFileSync(file, minifyJs(text));
-  else if (name.endsWith('.html')) writeFileSync(file, minifyHtml(text));
+// Dashboard files are written, not copied: a copy keeps the repository's read-only mode, and the
+// scorer's user may not rewrite a 0444 file (EACCES: exit 1 before the dossier). Fresh writes are writable.
+mkdirSync(join(out, 'dashboard'), { recursive: true });
+for (const name of readdirSync(join(here, 'dashboard'))) {
+  if (name.startsWith('.')) continue;
+  const from = join(here, 'dashboard', name);
+  if (!statSync(from).isFile()) continue;
+  const dest = join(out, 'dashboard', name);
+  makeWritable(dest);
+  if (name.endsWith('.css')) writeFileSync(dest, minifyCss(readFileSync(from, 'utf8')));
+  else if (name.endsWith('.js')) writeFileSync(dest, minifyJs(readFileSync(from, 'utf8')));
+  else if (name.endsWith('.html')) writeFileSync(dest, minifyHtml(readFileSync(from, 'utf8')));
+  else copyFileSync(from, dest);
 }
 
 const shots = copyFiles(join(here, 'screenshots'), join(out, 'screenshots'));
